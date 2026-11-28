@@ -1,9 +1,19 @@
 # Deployment
 
-**Status: nothing has been deployed yet.** The configuration here (`render.yaml`,
-the CI workflow, the migrations) is written and has been exercised locally,
-but no Render service, Neon database or GitHub Actions run exists yet. Every
-step that creates something on an external service is a manual step below.
+**Status: deployed on 28 November 2026** (Render free plan, Singapore; database on Neon).
+
+| Service | URL |
+|---|---|
+| Operon backend | https://operon-backend-lgpa.onrender.com (`/health`, `/dashboard`) |
+| NexaDesk demo app | https://nexadesk-vqhw.onrender.com (presenter console at `/demo`) |
+| NexaDesk reports API | https://nexadesk-reports.onrender.com |
+
+Checked live: `/health` and anonymous `/ready` answer ok, API docs are hidden, unauthenticated
+requests get 401, CORS allows only NexaDesk, scenario 6's reports request has no CORS header.
+The Chrome extension (built with `npm run build -- nexadesk`) fixed scenarios 2 and 8 with the
+real Groq model, and the in-page support widget fixed scenario 8. Free instances sleep after
+15 idle minutes: open the links once before a demo. The backend runs with
+`EMBEDDING_LOW_MEMORY=true` to fit in 512 MB.
 
 ## Decision: Render (a long-lived web service), not Vercel
 
