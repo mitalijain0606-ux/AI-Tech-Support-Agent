@@ -243,9 +243,16 @@ test("hosted mode: the app uses an external reports API and serves the widget co
     await app.close();
   }
   const base = { PORT: "10000", REPORTS_API_URL: "https://r.example/" };
-  assert.deepEqual(hostedConfig(base), { mode: "app", port: 10000, reportsUrl: "https://r.example", operon: null });
+  assert.deepEqual(hostedConfig(base), { mode: "app", port: 10000, reportsUrl: "https://r.example", operon: null, warnings: [] });
   assert.equal(hostedConfig({ ...base, OPERON_BACKEND_URL: "https://api.example" }).operon, null, "no token → no widget");
-  assert.deepEqual(hostedConfig({ ...base, OPERON_BACKEND_URL: "https://api.example/", OPERON_DEMO_TOKEN: "t" }).operon, { backendUrl: "https://api.example", token: "t" });
+  assert.deepEqual(hostedConfig({ ...base, OPERON_BACKEND_URL: "https://api.example/", OPERON_DEMO_TOKEN: "opk_t" }).operon, { backendUrl: "https://api.example", token: "opk_t" });
+  // Hand-pasted values: spaces, quotes, no scheme, http for a public host.
+  const pasted = hostedConfig({ ...base, OPERON_BACKEND_URL: '  "api.example/" ', OPERON_DEMO_TOKEN: " 'opk_t'\n" });
+  assert.deepEqual(pasted.operon, { backendUrl: "https://api.example", token: "opk_t" });
+  assert.equal(hostedConfig({ ...base, OPERON_BACKEND_URL: "http://api.example", OPERON_DEMO_TOKEN: "opk_t" }).operon.backendUrl, "https://api.example");
+  const bad = hostedConfig({ ...base, OPERON_BACKEND_URL: "opk_secret value", OPERON_DEMO_TOKEN: "opk_t" });
+  assert.equal(bad.operon, null, "a bad URL never crashes the service");
+  assert.ok(bad.warnings.length > 0 && !bad.warnings.join(" ").includes("secret"), "warnings never echo the value");
   assert.equal(hostedConfig({ PORT: "1" }).reportsUrl, "", "without REPORTS_API_URL the app still starts");
   const solo = await startBuggyCloud({ reportsUrl: "" });
   try {
@@ -253,12 +260,11 @@ test("hosted mode: the app uses an external reports API and serves the widget co
   } finally {
     await solo.close();
   }
-  assert.throws(() => hostedConfig({ ...base, OPERON_BACKEND_URL: "http://api.example" }), /https/);
   assert.equal(hostedConfig({ PORT: "1", NEXADESK_MODE: "reports" }).appOrigin, null, "starts without APP_ORIGIN");
 });
 
 test("hosted mode: the standalone reports API keeps bug 6's missing CORS header", async () => {
-  assert.deepEqual(hostedConfig({ PORT: "2", NEXADESK_MODE: "reports", APP_ORIGIN: "https://app.example/x" }), { mode: "reports", port: 2, appOrigin: "https://app.example" });
+  assert.deepEqual(hostedConfig({ PORT: "2", NEXADESK_MODE: "reports", APP_ORIGIN: "https://app.example/x" }), { mode: "reports", port: 2, appOrigin: "https://app.example", warnings: [] });
   const api = await startReportsApi({ appOrigin: "https://app.example" });
   try {
     const ok = await fetch(`${api.url}/api/reports`);

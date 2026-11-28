@@ -112,27 +112,50 @@ export async function startBuggyCloud({ port = 0, host = "127.0.0.1", operon = n
  * The demo token is handed to every visitor, so use a short-lived user key of a demo-only tenant.
  */
 export function hostedConfig(env) {
+  // Values are pasted into a dashboard by hand: forgive stray spaces and quotes, a missing
+  // "https://", or "http://" for a public host. Never crash on a bad value: warn (without
+  // echoing it, it may be a token pasted into the wrong box) and run without it.
+  const warnings = [];
+  const clean = (v) => (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
   const origin = (name) => {
-    const raw = env[name];
+    let raw = clean(env[name]);
     if (!raw) return null;
-    const u = new URL(raw);
-    if (u.protocol !== "https:" && u.hostname !== "localhost" && u.hostname !== "127.0.0.1") throw new Error(`${name} must be https`);
+    if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) raw = `https://${raw}`;
+    let u;
+    try {
+      u = new URL(raw);
+    } catch {
+      warnings.push(`${name} is not a URL; ignored. Expected https://<host>.onrender.com`);
+      return null;
+    }
+    const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+    if (u.protocol === "http:" && !local) {
+      warnings.push(`${name} used http://; using https:// instead`);
+      u.protocol = "https:";
+    } else if (u.protocol !== "https:" && !local) {
+      warnings.push(`${name} must be an https URL (got scheme '${u.protocol}'); ignored`);
+      return null;
+    }
     return u.origin;
   };
   const port = Number(env.PORT);
   if (env.NEXADESK_MODE === "reports") {
     const appOrigin = origin("APP_ORIGIN"); // null until set: the service runs, but sends no CORS header
-    return { mode: "reports", port, appOrigin };
+    return { mode: "reports", port, appOrigin, warnings };
   }
   const reportsUrl = origin("REPORTS_API_URL") ?? ""; // "" → same-origin reports until the service is set
   const backendUrl = origin("OPERON_BACKEND_URL");
-  const token = env.OPERON_DEMO_TOKEN || null;
-  return { mode: "app", port, reportsUrl, operon: backendUrl && token ? { backendUrl, token } : null };
+  const token = clean(env.OPERON_DEMO_TOKEN) || null;
+  if (token && !token.startsWith("opk_")) warnings.push("OPERON_DEMO_TOKEN does not look like an Operon key (opk_…); the widget will be refused");
+  if (backendUrl && !token) warnings.push("OPERON_BACKEND_URL is set but OPERON_DEMO_TOKEN is empty: support widget off");
+  if (token && !backendUrl) warnings.push("OPERON_DEMO_TOKEN is set but OPERON_BACKEND_URL is missing or invalid: support widget off");
+  return { mode: "app", port, reportsUrl, operon: backendUrl && token ? { backendUrl, token } : null, warnings };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.env.PORT) {
     const cfg = hostedConfig(process.env);
+    for (const w of cfg.warnings) console.warn(`config warning: ${w}`);
     if (cfg.mode === "reports") {
       await startReportsApi({ port: cfg.port, host: "0.0.0.0", appOrigin: cfg.appOrigin });
       console.log(`NexaDesk reports API on :${cfg.port} (CORS for ${cfg.appOrigin ?? "nobody: APP_ORIGIN not set"})`);
