@@ -27,6 +27,11 @@
       <div class="stat"><span class="label">Closed</span><span class="value" id="stat-closed">—</span></div>
       <div class="stat"><span class="label">Total visible to this key</span><span class="value" id="stat-total">—</span></div>
     </section>
+    <section id="charts" class="charts" aria-label="Ticket breakdown" hidden>
+      <div class="card chart"><h2>Status mix</h2><div id="chart-status" class="stack"></div><div id="chart-status-legend" class="legend"></div></div>
+      <div class="card chart"><h2>By category</h2><div id="chart-category" class="bars"></div></div>
+      <div class="card chart"><h2>Why Operon stopped</h2><div id="chart-reason" class="bars"></div></div>
+    </section>
     <main>
       <section aria-label="Tickets" class="card list">
         <div class="filters">

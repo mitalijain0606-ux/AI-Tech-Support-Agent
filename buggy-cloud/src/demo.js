@@ -6,6 +6,7 @@
 import { BUGS, SCENARIO_NOTES } from "./bugs.js";
 import { SEEDED_MARKER } from "./activate.js";
 import { OUTCOME_LOG_KEY, readOutcomes, scenarioStatus } from "./scenarios.js";
+import { bars, donut } from "./charts.js";
 
 const el = (tag, props = {}, ...kids) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -93,6 +94,27 @@ async function render() {
       ),
       el("section", { className: "card" }, el("div", { className: "row" }, el("strong", { textContent: "Operon" }), badge(operon.widget ? (operon.ok ? "Connected" : "Unavailable") : "Widget off", operon.widget ? (operon.ok ? "ok" : "bad") : ""), el("span", { className: "muted", id: "operon-backend", textContent: operon.text })),
         el("p", { className: "muted", style: "margin:8px 0 0", textContent: planted ? `Scenario ${planted} was the last one planted in this browser.` : "No scenario is planted in this browser." })),
+      (() => {
+        const st = { active: 0, fixed: 0, idle: 0, server: 0 };
+        for (const b of BUGS) st[scenarioStatus(b.id, localStorage, { workers })] += 1;
+        const oc = { resolved: 0, escalated: 0, declined: 0 };
+        for (const o of outcomes) if (o.state in oc) oc[o.state] += 1;
+        return el("div", { className: "grid insights demo-insights" },
+          el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Scenarios in this browser" })),
+            donut([
+              { label: "Fault active", value: st.active, color: "#f43f5e" },
+              { label: "Fixed", value: st.fixed, color: "#10b981" },
+              { label: "Server-side", value: st.server, color: "#22d3ee" },
+              { label: "Not active", value: st.idle, color: "#c7c9d9" },
+            ], { center: String(BUGS.length), caption: "scenarios" })),
+          el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Operon results" }), el("span", { className: "muted", textContent: `${outcomes.length} recorded` })),
+            bars([
+              { label: "Resolved and verified", value: oc.resolved, color: "#10b981", color2: "#22d3ee" },
+              { label: "Escalated with a ticket", value: oc.escalated, color: "#f59e0b", color2: "#f97316" },
+              { label: "Fix rejected", value: oc.declined, color: "#a855f7", color2: "#6d5efc" },
+            ])),
+        );
+      })(),
       el("section", { className: "card" }, el("h2", { textContent: "How to run a scenario" }), el("ol", { className: "steps" },
         el("li", { textContent: "Activate a scenario: the app opens on the affected page with the fault planted (and any earlier scenario cleared)." }),
         el("li", { textContent: "Show the symptom (error banner, missing dates, empty list…)." }),

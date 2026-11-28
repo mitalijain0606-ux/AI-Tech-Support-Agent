@@ -90,6 +90,79 @@ function Fact({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Confidence as an animated ring gauge (0–100). */
+function Gauge({ value }: { value: number }) {
+  const r = 18, c = 2 * Math.PI * r;
+  const tone = value >= 75 ? "#10b981" : value >= 50 ? "#6d5efc" : "#f59e0b";
+  return (
+    <div className="relative grid h-14 w-14 shrink-0 place-items-center" aria-label={`Confidence ${value}%`}>
+      <svg viewBox="0 0 44 44" className="op-gauge absolute inset-0 -rotate-90">
+        <defs>
+          <linearGradient id="op-gauge-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#22d3ee" />
+            <stop offset="1" stopColor={tone} />
+          </linearGradient>
+        </defs>
+        <circle cx="22" cy="22" r={r} fill="none" stroke="#eef0f6" strokeWidth="5" />
+        <circle className="val" cx="22" cy="22" r={r} fill="none" stroke="url(#op-gauge-grad)" strokeWidth="5" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - value / 100)} />
+      </svg>
+      <span className="text-[12.5px] font-bold tracking-tight text-slate-900">{value}<span className="text-[9px] text-slate-400">%</span></span>
+    </div>
+  );
+}
+
+/** A tiny animated bar for a count, scaled against the largest count in its group. */
+function StatBar({ label, value, max, tone }: { label: string; value: number; max: number; tone: string }) {
+  return (
+    <div className="flex items-center gap-2 text-[10.5px]">
+      <span className="w-[62px] shrink-0 font-medium text-slate-500">{label}</span>
+      <span className="op-bar h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+        <span className="block h-full rounded-full" style={{ width: `${value ? Math.max(8, (value / max) * 100) : 0}%`, background: tone }} />
+      </span>
+      <span className="w-4 text-right font-semibold tabular-nums text-slate-700">{value}</span>
+    </div>
+  );
+}
+
+function Radar() {
+  const blips = [
+    { left: "28%", top: "30%", delay: "0.35s" },
+    { left: "66%", top: "58%", delay: "1.1s" },
+    { left: "40%", top: "70%", delay: "1.6s" },
+  ];
+  return (
+    <div className="op-radar" aria-hidden>
+      <span className="sweep" />
+      {blips.map((b, i) => <span key={i} className="blip" style={{ left: b.left, top: b.top, animationDelay: b.delay }} />)}
+      <span className="center"><LogoMark className="h-8 w-8 drop-shadow-[0_0_8px_rgba(139,92,246,.9)]" /></span>
+    </div>
+  );
+}
+
+const CONFETTI_COLORS = ["#6d5efc", "#22d3ee", "#ec4899", "#10b981", "#f59e0b", "#a855f7"];
+function Confetti() {
+  return (
+    <span className="op-confetti" aria-hidden>
+      {Array.from({ length: 22 }, (_, i) => {
+        const angle = (i / 22) * Math.PI * 2;
+        const dist = 60 + (i % 4) * 18;
+        return (
+          <i key={i} style={{
+            background: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+            animationDelay: `${(i % 5) * 0.03}s`,
+            ["--x" as string]: `${Math.round(Math.cos(angle) * dist)}px`,
+            ["--y" as string]: `${Math.round(Math.sin(angle) * dist * 0.8)}px`,
+            ["--r" as string]: `${(i * 67) % 360}deg`,
+          } as React.CSSProperties} />
+        );
+      })}
+    </span>
+  );
+}
+
+const SUGGESTIONS = ["The page shows an error banner", "My data never loads", "Dates or prices are missing", "I'm signed out unexpectedly"];
+
 // The stages of one investigation, for the busy-state stepper.
 const STEPS: { phase: ViewPhase; label: string }[] = [
   { phase: "collecting", label: "Collect" },
@@ -176,6 +249,7 @@ export function App() {
   return (
     <div className="w-[380px] bg-canvas font-sans text-slate-900">
       <div className="op-hero relative overflow-hidden px-4 pb-3 pt-3.5 text-white">
+        <div className="op-aurora" aria-hidden><span /><span /><span /></div>
         <header className="relative z-10 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,.15)] ring-1 ring-white/15 backdrop-blur">
@@ -212,11 +286,14 @@ export function App() {
       <main className="min-h-[220px] px-4 py-4">
         {(state.phase === "idle" || state.phase === "seeded") && (
           <div className="op-in flex flex-col gap-3">
-            <div>
-              <h1 className="text-[17px] font-semibold tracking-[-.015em] text-slate-900">What's going wrong?</h1>
+            <div className="flex items-start gap-3">
+              <div className="op-orb shrink-0" aria-hidden><span className="orbit" /><span className="orbit b" /><span className="core" /></div>
+              <div>
+              <h1 className="bg-gradient-to-r from-slate-900 via-[#4f46e5] to-[#a855f7] bg-clip-text text-[18px] font-bold tracking-[-.02em] text-transparent">What's going wrong?</h1>
               <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
                 Describe what's wrong on this page. Operon collects diagnostic evidence from this tab, explains the cause and proposes a fix — nothing changes without your approval.
               </p>
+              </div>
             </div>
             {state.phase === "seeded" && (
               <p className="flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-[12px] font-medium text-amber-800 ring-1 ring-amber-200/70">
@@ -244,13 +321,21 @@ export function App() {
                 </Button>
               </div>
             </div>
-            <ul className="grid grid-cols-3 gap-2" aria-label="How Operon works">
+            <div className="op-stagger flex flex-wrap gap-1.5" aria-label="Suggestions">
+              {SUGGESTIONS.map((t) => (
+                <button key={t} type="button" onClick={() => setMessage(t)}
+                  className="op-lift rounded-full bg-white px-2.5 py-1 text-[10.5px] font-medium text-slate-600 ring-1 ring-slate-900/[.08] hover:text-brand hover:ring-brand/40">
+                  {t}
+                </button>
+              ))}
+            </div>
+            <ul className="op-stagger grid grid-cols-3 gap-2" aria-label="How Operon works">
               {[
                 { icon: <SearchIcon className="h-3.5 w-3.5" />, title: "Evidence", text: "Reads this tab, redacted" },
                 { icon: <ShieldIcon className="h-3.5 w-3.5" />, title: "Your call", text: "Fixes need approval" },
                 { icon: <CheckIcon className="h-3.5 w-3.5" />, title: "Verified", text: "Checked on the server" },
               ].map((f) => (
-                <li key={f.title} className="rounded-xl bg-white/70 p-2 ring-1 ring-slate-900/[.05]">
+                <li key={f.title} className="op-lift rounded-xl bg-white/80 p-2 ring-1 ring-slate-900/[.05]">
                   <span className="grid h-6 w-6 place-items-center rounded-lg bg-brand-soft text-brand">{f.icon}</span>
                   <p className="mt-1.5 text-[11px] font-semibold text-slate-800">{f.title}</p>
                   <p className="text-[10px] leading-snug text-slate-500">{f.text}</p>
@@ -288,13 +373,7 @@ export function App() {
 
         {busy && (
           <div className="op-in flex min-h-[188px] flex-col items-center justify-center gap-3 text-center">
-            <div className="relative grid h-16 w-16 place-items-center">
-              <span className="op-halo absolute -inset-4 rounded-full" aria-hidden />
-              <span className="op-ring-grad absolute inset-0 animate-spin rounded-full [animation-duration:1.4s]" aria-hidden />
-              <span className="grid h-11 w-11 place-items-center rounded-full bg-white shadow-md ring-1 ring-slate-900/5">
-                <LogoMark className="op-float h-7 w-7 [&_circle:nth-of-type(2)]:fill-[#6d5efc] [&_ellipse]:stroke-[#6d5efc]" />
-              </span>
-            </div>
+            <Radar />
             <p className="text-[13.5px] font-semibold text-slate-900">{BUSY_TEXT[state.phase] ?? PHASE_LABEL[state.phase]}…</p>
             {state.phase === "collecting" && (
               <p className="-mt-1.5 max-w-[280px] text-[11.5px] text-slate-500">Watching this tab for a few seconds — if you can, reproduce the issue now.</p>
@@ -383,13 +462,27 @@ export function App() {
           return (
             <div className="flex flex-col gap-3">
               <Section icon={<SearchIcon className="h-3 w-3" />} title="What's wrong">
+                <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-600 ring-1 ring-rose-200/70">
+                  <span className="op-pulse h-1.5 w-1.5 rounded-full bg-rose-500" />Root cause found
+                </span>
                 <p className="text-[13.5px] font-semibold leading-snug tracking-[-.01em] text-slate-900">{state.diagnosis?.root_cause ?? pending.diagnosis}</p>
                 <p className="mt-1 text-[12px] leading-relaxed text-slate-600">{state.diagnosis?.reasoning ?? pending.expected_effect}</p>
-                <div className="mt-2.5 flex items-center gap-2">
-                  <span className="text-[10.5px] font-semibold text-slate-500">Confidence {confidence}%</span>
-                  <span className="op-meter h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100" aria-hidden>
-                    <span className="block h-full rounded-full" style={{ width: `${confidence}%` }} />
-                  </span>
+                <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50/80 p-2.5 ring-1 ring-slate-900/[.04]">
+                  <Gauge value={confidence} />
+                  <div className="flex flex-1 flex-col gap-1.5">
+                    <p className="text-[10px] font-bold uppercase tracking-[.08em] text-slate-400">Confidence {confidence}% · based on</p>
+                    {(() => {
+                      const ev = pending.evidence_ids.length, kb = state.diagnosis?.knowledge_refs.length ?? 0, cyc = session?.investigation_cycle ?? 1;
+                      const max = Math.max(ev, kb, cyc, 1);
+                      return (
+                        <>
+                          <StatBar label="Evidence" value={ev} max={max} tone="linear-gradient(90deg,#6d5efc,#8b5cf6)" />
+                          <StatBar label="Knowledge" value={kb} max={max} tone="linear-gradient(90deg,#22d3ee,#0ea5e9)" />
+                          <StatBar label="Cycles" value={cyc} max={max} tone="linear-gradient(90deg,#f472b6,#ec4899)" />
+                        </>
+                      );
+                    })()}
+                  </div>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <span className="text-[10.5px] font-semibold text-slate-500">Evidence</span>
@@ -436,12 +529,14 @@ export function App() {
             <div className="op-in flex min-h-[170px] flex-col items-center justify-center gap-2.5 text-center">
               <div className="relative grid h-16 w-16 place-items-center">
                 <span className={`absolute -inset-5 rounded-full ${tone ? `op-halo-${tone}` : "op-halo"}`} aria-hidden />
-                <span className={`relative grid h-14 w-14 place-items-center rounded-2xl shadow-lg ring-1 ${
+                {tone === "ok" && <Confetti />}
+                {tone === "warn" && <span className="op-ripple text-amber-400" aria-hidden />}
+                <span className={`op-pop relative grid h-14 w-14 place-items-center rounded-2xl shadow-lg ring-1 ${
                   tone === "ok" ? "bg-gradient-to-br from-emerald-400 to-teal-500 text-white ring-emerald-500/30 shadow-emerald-500/30"
                   : tone === "warn" ? "bg-gradient-to-br from-amber-300 to-orange-500 text-white ring-amber-500/30 shadow-amber-500/30"
                   : tone === "bad" ? "bg-gradient-to-br from-rose-400 to-red-600 text-white ring-rose-500/30 shadow-rose-500/30"
                   : "bg-white text-slate-500 ring-slate-900/10"}`}>
-                  {state.phase === "resolved" && !declined && <CheckIcon className="h-8 w-8" />}
+                  {state.phase === "resolved" && !declined && <CheckIcon className="op-draw h-8 w-8" />}
                   {declined && <ShieldIcon className="h-7 w-7" />}
                   {state.phase === "escalated" && <EscalateIcon className="h-8 w-8" />}
                   {state.phase === "error" && <AlertIcon className="h-8 w-8" />}

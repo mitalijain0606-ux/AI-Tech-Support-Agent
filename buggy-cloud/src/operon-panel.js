@@ -46,6 +46,55 @@ function logoMark() {
   return svg;
 }
 
+const svgNode = (tag, attrs = {}) => {
+  const n = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+  return n;
+};
+
+// Confidence as an animated ring gauge plus bars for what it rests on — all from the backend's session.
+function confidenceViz(session, proposal) {
+  const pct = Math.max(0, Math.min(100, Math.round((Number(session?.confidence) || 0) * 100)));
+  const r = 18, c = 2 * Math.PI * r;
+  const gauge = svgNode("svg", { viewBox: "0 0 44 44", class: "op-gauge", "aria-hidden": "true" });
+  const defs = svgNode("defs");
+  const grad = svgNode("linearGradient", { id: "op-gauge-grad", x1: "0", y1: "0", x2: "1", y2: "1" });
+  grad.append(svgNode("stop", { offset: "0", "stop-color": "#22d3ee" }), svgNode("stop", { offset: "1", "stop-color": pct >= 75 ? "#10b981" : pct >= 50 ? "#6d5efc" : "#f59e0b" }));
+  defs.append(grad);
+  gauge.append(defs, svgNode("circle", { cx: 22, cy: 22, r, fill: "none", stroke: "#eef0f6", "stroke-width": 5 }),
+    svgNode("circle", { class: "val", cx: 22, cy: 22, r, fill: "none", stroke: "url(#op-gauge-grad)", "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - pct / 100)).toFixed(1) }));
+  const ev = Array.isArray(proposal?.evidence_ids) ? proposal.evidence_ids.length : 0;
+  const kb = Array.isArray(session?.knowledge_references) ? session.knowledge_references.length : 0;
+  const cyc = Number(session?.investigation_cycle) || 1;
+  const max = Math.max(ev, kb, cyc, 1);
+  const bar = (label, value, kind) => {
+    const fill = el("span", { className: `op-stat-fill ${kind}` });
+    fill.style.width = value ? `${Math.max(8, (value / max) * 100)}%` : "0";
+    return el("div", { className: "op-stat" }, el("span", { className: "op-stat-label", textContent: label }), el("span", { className: "op-stat-track" }, fill), el("span", { className: "op-stat-val", textContent: String(value) }));
+  };
+  return el("div", { className: "op-viz", id: "operon-confidence" },
+    el("div", { className: "op-gauge-wrap" }, gauge, el("span", { className: "op-gauge-num", textContent: `${pct}%` })),
+    el("div", { className: "op-stats" }, el("p", { className: "op-stats-head", textContent: "Confidence · based on" }), bar("Evidence", ev, "a"), bar("Knowledge", kb, "b"), bar("Cycles", cyc, "c")));
+}
+
+// A one-shot confetti burst over the panel when the backend verified a fix.
+function burst(panel) {
+  const colors = ["#6d5efc", "#22d3ee", "#ec4899", "#10b981", "#f59e0b", "#a855f7"];
+  const layer = el("div", { className: "op-burst", ariaHidden: "true" });
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2, d = 70 + (i % 4) * 22;
+    const bit = el("i");
+    bit.style.background = colors[i % colors.length];
+    bit.style.setProperty("--x", `${Math.round(Math.cos(a) * d)}px`);
+    bit.style.setProperty("--y", `${Math.round(Math.sin(a) * d * 0.8)}px`);
+    bit.style.setProperty("--r", `${(i * 67) % 360}deg`);
+    bit.style.animationDelay = `${(i % 5) * 0.03}s`;
+    layer.append(bit);
+  }
+  panel.append(layer);
+  setTimeout(() => layer.remove(), 1600);
+}
+
 const el = (tag, props = {}, ...kids) => {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...kids.filter((k) => k !== null && k !== undefined && k !== false));
@@ -118,10 +167,13 @@ export async function mountOperon({ root, reobserve }) {
     return chip;
   }));
   const diagnose = el("button", { id: "operon-diagnose", type: "button", className: "btn primary op-wide", textContent: "Start investigation" });
+  const orb = el("div", { className: "op-orb", ariaHidden: "true" }, el("span", { className: "orbit" }), el("span", { className: "orbit b" }), el("span", { className: "core" }));
   const intro = el("div", { id: "operon-intro", className: "op-intro" },
+    el("div", { className: "op-hello" }, orb, el("div", {}, el("strong", { className: "op-hello-title", textContent: "How can I help?" }), el("span", { className: "op-hello-sub", textContent: "Evidence-based fixes, only with your approval" }))),
     el("p", { className: "op-lead", textContent: "Hi! I'm Operon. Tell me what isn't working — I'll look at what this page is doing, explain the problem, and suggest a fix. Nothing changes without your approval." }),
     issue, chips, diagnose);
   const status = el("p", { id: "operon-status", className: "op-status", role: "status", textContent: "Operon is ready." });
+  const scan = el("div", { className: "op-scan", ariaHidden: "true" }, el("span", { className: "sweep" }), el("span", { className: "blip" }), el("span", { className: "blip" }), el("span", { className: "blip" }), el("span", { className: "op-scan-core" }, logoMark()));
   const steps = el("ol", { id: "operon-steps", className: "op-steps" });
   const detail = el("div", { id: "operon-detail", className: "op-detail" });
   const approve = el("button", { id: "operon-approve", type: "button", className: "btn primary", textContent: "Approve fix", hidden: true });
@@ -135,9 +187,9 @@ export async function mountOperon({ root, reobserve }) {
   const fresh = el("button", { id: "operon-new", type: "button", className: "btn", textContent: "Report another problem", hidden: true });
   const devInfo = el("dl", { className: "op-dev-props" });
   const dev = el("details", { id: "operon-dev", className: "op-dev" }, el("summary", { textContent: "Developer details" }), devInfo);
-  const body = el("div", { className: "op-body" }, intro, el("div", { className: "op-status-row" }, pill, status), steps, detail, answerForm, el("div", { className: "op-actions" }, cont, retry, fresh), dev);
+  const body = el("div", { className: "op-body" }, intro, el("div", { className: "op-status-row" }, pill, status), scan, steps, detail, answerForm, el("div", { className: "op-actions" }, cont, retry, fresh), dev);
   const panel = el("section", { id: "operon-panel", className: "op-panel", "aria-label": "Operon support assistant" },
-    el("header", { className: "op-head" }, el("span", { className: "op-logo" }, logoMark()), el("div", { className: "op-titles" }, el("h2", { textContent: "Operon Support" }), el("span", { className: "op-sub", textContent: "AI troubleshooting for NexaDesk" })), minimize),
+    el("header", { className: "op-head" }, el("div", { className: "op-aurora", ariaHidden: "true" }, el("span"), el("span"), el("span")), el("span", { className: "op-logo" }, logoMark()), el("div", { className: "op-titles" }, el("h2", { textContent: "Operon Support" }), el("span", { className: "op-sub", textContent: "AI troubleshooting for NexaDesk" })), minimize),
     body, decision);
   const launcher = el("button", { type: "button", id: "operon-launcher", className: "op-launcher", hidden: true }, el("span", { className: "op-logo" }, logoMark()), "Need help?");
   document.body.append(panel, launcher);
@@ -163,6 +215,7 @@ export async function mountOperon({ root, reobserve }) {
     const [label, kind] = PILL[(state || "ready").split(":")[0]] ?? PILL.ready;
     pill.textContent = label;
     pill.className = `op-pill ${kind}`.trim();
+    if (state === "resolved" && !panel.querySelector(".op-burst")) burst(panel);
   };
   const busy = (on) => {
     for (const b of [diagnose, approve, reject, sendAnswer, cont, retry, fresh]) b.disabled = on;
@@ -216,7 +269,7 @@ export async function mountOperon({ root, reobserve }) {
       const action = describeAction(p.action_id, p.parameters ?? {});
       const cited = Array.isArray(p.evidence_ids) ? p.evidence_ids.length : 0;
       detail.replaceChildren(
-        section("What's wrong", el("p", { textContent: p.diagnosis ?? "" })),
+        section("What's wrong", el("span", { className: "op-found", textContent: "Root cause found" }), el("p", { textContent: p.diagnosis ?? "" }), confidenceViz(result.session, p)),
         section("Proposed fix", el("p", {}, el("strong", { textContent: action.title })), el("p", { textContent: action.body }), el("p", { className: "op-mono", textContent: `${p.action_id} ${JSON.stringify(p.parameters ?? {})}` })),
         section("Why", el("p", { textContent: p.rationale || p.expected_effect || "" }), cited ? el("p", { className: "op-muted", textContent: `Based on ${cited} piece${cited === 1 ? "" : "s"} of evidence collected from this page.` }) : null),
         section("Before you decide", el("ul", { className: "op-facts" },
@@ -250,7 +303,7 @@ export async function mountOperon({ root, reobserve }) {
       cont.hidden = false;
     } else if (result.state === "resolved") {
       say("Fixed and verified by the Operon backend.", "resolved");
-      detail.replaceChildren(section("Result", el("p", { textContent: result.session?.verification_state?.message ?? "The problem is gone." })));
+      detail.replaceChildren(el("div", { className: "op-win", ariaHidden: "true" }, el("span", { className: "op-win-badge", textContent: "✓" })), section("Result", el("p", { textContent: result.session?.verification_state?.message ?? "The problem is gone." })));
       fresh.hidden = false;
     } else if (result.state === "declined") {
       say("You rejected the fix. Nothing was changed.", "declined");

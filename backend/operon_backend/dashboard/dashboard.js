@@ -189,6 +189,43 @@
     $("stat-closed").textContent = String(count("closed"));
     $("stat-total").textContent = allTickets.length >= 200 ? "200+" : String(allTickets.length);
     $("stats").hidden = false;
+    showCharts(count);
+  }
+
+  // Breakdown charts, computed from the same tickets (widths go through CSSOM, which the CSP allows).
+  const COLORS = ["#6d5efc", "#22d3ee", "#ec4899", "#f59e0b", "#10b981", "#a855f7"];
+  function tally(key) {
+    const counts = new Map();
+    for (const t of allTickets) counts.set(text(t[key]), (counts.get(text(t[key])) || 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  }
+  function barChart(target, entries) {
+    const max = Math.max(1, ...entries.map((e) => e[1]));
+    $(target).replaceChildren(...entries.map(([label, n], i) => {
+      const fill = el("span", { class: "fill" });
+      fill.style.width = (n / max) * 100 + "%";
+      fill.style.background = "linear-gradient(90deg, " + COLORS[i % COLORS.length] + ", " + COLORS[(i + 1) % COLORS.length] + ")";
+      fill.style.animationDelay = i * 0.08 + "s";
+      return el("div", { class: "bar" }, el("div", { class: "bar-head" }, el("span", {}, label), el("b", {}, String(n))), el("div", { class: "track" }, fill));
+    }));
+  }
+  function showCharts(count) {
+    const parts = [["open", "#f59e0b"], ["acknowledged", "#6d5efc"], ["closed", "#10b981"]];
+    const total = Math.max(1, allTickets.length);
+    $("chart-status").replaceChildren(...parts.filter(([s]) => count(s)).map(([s, color]) => {
+      const seg = el("span", { title: s + ": " + count(s) });
+      seg.style.width = (count(s) / total) * 100 + "%";
+      seg.style.background = color;
+      return seg;
+    }));
+    $("chart-status-legend").replaceChildren(...parts.map(([s, color]) => {
+      const dot = el("i");
+      dot.style.background = color;
+      return el("span", {}, dot, s + " " + count(s));
+    }));
+    barChart("chart-category", tally("category"));
+    barChart("chart-reason", tally("resolution_state"));
+    $("charts").hidden = allTickets.length === 0;
   }
 
   async function loadTickets() {
@@ -205,6 +242,7 @@
       allTickets = [];
       $("tickets").replaceChildren();
       $("stats").hidden = true;
+      $("charts").hidden = true;
       setMessage("Could not load tickets: " + error.message, true);
     }
   }
