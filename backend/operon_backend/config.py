@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     # or another process holding the model cache's download lock, must not keep the
     # backend from serving.
     kb_startup_wait_seconds: float = 30.0
+    # Small instances (Render free: 512 MB) run out of memory when ONNX embeds the whole
+    # knowledge base in one 256-text batch with its memory arena on and a thread per core.
+    # Low-memory mode: one thread, no arena, small batches. Slower to index, same vectors.
+    embedding_low_memory: bool = False
+    embedding_batch_size: int = 32
 
     # "combined": one grounded diagnose call per cycle (fewest calls — the free
     # tier is rate limited). "staged": separate Classify, Diagnose and Plan

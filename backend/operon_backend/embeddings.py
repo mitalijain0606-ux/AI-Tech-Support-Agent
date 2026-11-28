@@ -36,7 +36,13 @@ class EmbeddingUnavailable(RuntimeError):
 def _load_model():
     from fastembed import TextEmbedding
 
+    if settings.embedding_low_memory:
+        return TextEmbedding(model_name=MODEL_NAME, threads=1, enable_cpu_mem_arena=False)
     return TextEmbedding(model_name=MODEL_NAME)
+
+
+def _batch_size() -> int:
+    return max(1, min(settings.embedding_batch_size, 8 if settings.embedding_low_memory else 256))
 
 
 def _loaded() -> bool:
@@ -103,7 +109,7 @@ def embed_batch(texts: list[str]) -> list[list[float]]:
     """Batch embedding for multiple texts."""
     if not texts:
         return []
-    return [vec.tolist() for vec in _model().embed(texts)]
+    return [vec.tolist() for vec in _model().embed(texts, batch_size=_batch_size())]
 
 
 def cosine_similarity(a: list[float], b: list[float]) -> float:

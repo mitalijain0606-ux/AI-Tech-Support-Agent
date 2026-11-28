@@ -35,6 +35,14 @@ services:
         value: "true"
       - key: TRUSTED_PROXY_HOPS
         value: "1"
+      - key: EMBEDDING_LOW_MEMORY     # free plan has 512 MB: one ONNX thread, no arena, small batches
+        value: "true"
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX         # glibc keeps fewer per-thread heaps
+        value: "2"
+      - key: KB_STARTUP_WAIT_SECONDS  # open the port quickly; indexing finishes in the background
+        value: "5"
       - key: FASTEMBED_CACHE_PATH     # inside the project dir, so the model downloaded at build time is deployed
         value: /opt/render/project/src/backend/.cache/fastembed
       - key: DATABASE_URL             # Neon (Postgres with pgvector): the pooled or direct connection string
