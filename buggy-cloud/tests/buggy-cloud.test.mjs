@@ -246,9 +246,15 @@ test("hosted mode: the app uses an external reports API and serves the widget co
   assert.deepEqual(hostedConfig(base), { mode: "app", port: 10000, reportsUrl: "https://r.example", operon: null });
   assert.equal(hostedConfig({ ...base, OPERON_BACKEND_URL: "https://api.example" }).operon, null, "no token → no widget");
   assert.deepEqual(hostedConfig({ ...base, OPERON_BACKEND_URL: "https://api.example/", OPERON_DEMO_TOKEN: "t" }).operon, { backendUrl: "https://api.example", token: "t" });
-  assert.throws(() => hostedConfig({ PORT: "1" }), /REPORTS_API_URL/);
+  assert.equal(hostedConfig({ PORT: "1" }).reportsUrl, "", "without REPORTS_API_URL the app still starts");
+  const solo = await startBuggyCloud({ reportsUrl: "" });
+  try {
+    assert.ok((await (await fetch(`${solo.url}/api/reports`)).json()).reports.length > 0);
+  } finally {
+    await solo.close();
+  }
   assert.throws(() => hostedConfig({ ...base, OPERON_BACKEND_URL: "http://api.example" }), /https/);
-  assert.throws(() => hostedConfig({ PORT: "1", NEXADESK_MODE: "reports" }), /APP_ORIGIN/);
+  assert.equal(hostedConfig({ PORT: "1", NEXADESK_MODE: "reports" }).appOrigin, null, "starts without APP_ORIGIN");
 });
 
 test("hosted mode: the standalone reports API keeps bug 6's missing CORS header", async () => {

@@ -31,7 +31,8 @@ function reportsHandler(getAppOrigin) {
     if (url.pathname === "/health") return json(res, 200, { status: "ok" });
     if (url.pathname !== "/api/reports") return json(res, 404, { error: "not found" });
     // Bug 6: no Access-Control-Allow-Origin, so the browser blocks the response.
-    const cors = bugOf(url) === 6 ? {} : { "access-control-allow-origin": getAppOrigin() };
+    const allowed = getAppOrigin();
+    const cors = bugOf(url) === 6 || !allowed ? {} : { "access-control-allow-origin": allowed };
     json(res, 200, { reports: REPORTS }, cors);
   };
 }
@@ -45,13 +46,15 @@ export async function startReportsApi({ port = 0, host = "127.0.0.1", appOrigin 
 
 /**
  * `reportsUrl` (hosted mode): the public origin of a separately running reports API; when it is
- * set, no local reports server is started.
+ * set, no local reports server is started. "" serves the reports API on the app's own origin
+ * (scenario 6 then can't show a CORS fault): the fallback until the reports service exists.
  */
 export async function startBuggyCloud({ port = 0, host = "127.0.0.1", operon = null, reportsUrl = null } = {}) {
   let reportsOrigin = reportsUrl ?? "";
   let appOrigin = "";
 
-  const reportsServer = reportsUrl ? null : createServer(reportsHandler(() => appOrigin));
+  const sameOriginReports = reportsUrl === "" ? reportsHandler(() => appOrigin) : null;
+  const reportsServer = reportsUrl !== null ? null : createServer(reportsHandler(() => appOrigin));
 
   const appServer = createServer(async (req, res) => {
     const url = new URL(req.url, "http://x");
@@ -65,6 +68,7 @@ export async function startBuggyCloud({ port = 0, host = "127.0.0.1", operon = n
       return res.end();
     }
     if (url.pathname === "/health") return json(res, 200, { status: "ok" });
+    if (sameOriginReports && url.pathname === "/api/reports") return sameOriginReports(req, res);
     if (url.pathname === "/api/me") return bug === 5 ? json(res, 401, { error: "session expired" }) : json(res, 200, ACCOUNT);
 
     const file =
@@ -117,12 +121,10 @@ export function hostedConfig(env) {
   };
   const port = Number(env.PORT);
   if (env.NEXADESK_MODE === "reports") {
-    const appOrigin = origin("APP_ORIGIN");
-    if (!appOrigin) throw new Error("APP_ORIGIN is required for the reports API");
+    const appOrigin = origin("APP_ORIGIN"); // null until set: the service runs, but sends no CORS header
     return { mode: "reports", port, appOrigin };
   }
-  const reportsUrl = origin("REPORTS_API_URL");
-  if (!reportsUrl) throw new Error("REPORTS_API_URL is required in hosted mode");
+  const reportsUrl = origin("REPORTS_API_URL") ?? ""; // "" → same-origin reports until the service is set
   const backendUrl = origin("OPERON_BACKEND_URL");
   const token = env.OPERON_DEMO_TOKEN || null;
   return { mode: "app", port, reportsUrl, operon: backendUrl && token ? { backendUrl, token } : null };
@@ -133,10 +135,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const cfg = hostedConfig(process.env);
     if (cfg.mode === "reports") {
       await startReportsApi({ port: cfg.port, host: "0.0.0.0", appOrigin: cfg.appOrigin });
-      console.log(`NexaDesk reports API on :${cfg.port} (CORS for ${cfg.appOrigin})`);
+      console.log(`NexaDesk reports API on :${cfg.port} (CORS for ${cfg.appOrigin ?? "nobody: APP_ORIGIN not set"})`);
     } else {
       await startBuggyCloud({ port: cfg.port, host: "0.0.0.0", reportsUrl: cfg.reportsUrl, operon: cfg.operon });
-      console.log(`NexaDesk on :${cfg.port} · reports API ${cfg.reportsUrl} · support widget ${cfg.operon ? `→ ${cfg.operon.backendUrl}` : "off"}`);
+      console.log(`NexaDesk on :${cfg.port} · reports API ${cfg.reportsUrl || "same origin (REPORTS_API_URL not set)"} · support widget ${cfg.operon ? `→ ${cfg.operon.backendUrl}` : "off"}`);
     }
   } else {
     const app = await startBuggyCloud({ port: Number(process.argv[2] ?? 4300) });
