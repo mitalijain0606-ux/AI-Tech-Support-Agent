@@ -81,16 +81,28 @@ function insights(state, projects) {
     "div",
     { className: "grid insights" },
     el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Budget by project" }), el("span", { className: "muted", textContent: `${projects.length} projects` })),
-      bars(projects.map((p, i) => ({ label: p.name, value: p.budget, display: safe(state, () => formatMoney(p.budget, state.prefs)), color: p.status === "at_risk" ? "#ca8a04" : "#18181b" })))),
+      bars(projects.map((p, i) => ({ label: p.name, value: p.budget, display: safe(state, () => formatMoney(p.budget, state.prefs)), color: ["#2054e6", "#0f9d8a", "#7c8cf8", "#38bdf8"][i % 4] })))),
     el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Delivery health" })),
       donut([
-        { label: STATUS_LABEL.active, value: counts.active, color: "#18181b" },
-        { label: STATUS_LABEL.at_risk, value: counts.at_risk, color: "#ca8a04" },
-        { label: STATUS_LABEL.done, value: counts.done, color: "#a1a1aa" },
+        { label: STATUS_LABEL.active, value: counts.active, color: "#0f9d8a" },
+        { label: STATUS_LABEL.at_risk, value: counts.at_risk, color: "#e5a00d" },
+        { label: STATUS_LABEL.done, value: counts.done, color: "#2054e6" },
       ], { center: String(projects.length), caption: "projects" })),
     el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Progress" }), el("span", { className: "muted", textContent: `avg ${avg}%` })),
-      el("div", { className: "rings" }, ...projects.map((p) => ring(Math.max(0, Math.min(100, Number(p.progress) || 0)), p.status === "at_risk" ? "#ca8a04" : "#18181b", p.name)))),
+      el("div", { className: "rings" }, ...projects.map((p) => ring(Math.max(0, Math.min(100, Number(p.progress) || 0)), p.status === "at_risk" ? "#e5a00d" : "#2054e6", p.name)))),
   );
+}
+
+const ICONS = {
+  folder: "M3 7h6l2 2h10v10H3z",
+  wallet: "M3 7h15a3 3 0 013 3v7a3 3 0 01-3 3H3zM3 7l12-3v3M17 13.5h.01",
+  alert: "M12 3l10 18H2zM12 10v4M12 17.5h.01",
+  chart: "M5 20V10M12 20V4M19 20v-7",
+};
+function kpiCard(tone, path, label, value, foot) {
+  return el("section", { className: `card kpi ${tone}` },
+    el("div", { className: "kpi-top" }, el("div", { className: "label", textContent: label }), el("span", { className: "kpi-icon" }, icon(path))),
+    value, el("div", { className: "kpi-foot", textContent: foot }));
 }
 
 function overview(state) {
@@ -113,14 +125,19 @@ function overview(state) {
   });
   const total = projects ? safe(state, () => formatMoney(projects.reduce((s, p) => s + p.budget, 0), state.prefs)) : "—";
   const atRisk = projects ? projects.filter((p) => p.status === "at_risk").length : "—";
+  const first = state.account?.name?.split(/\s+/)[0];
   return [
+    el("section", { className: "hero" },
+      el("div", {}, el("h2", { textContent: first ? `Welcome back, ${first}` : "Welcome back" }),
+        el("p", { className: "muted", textContent: `${state.account?.workspace ?? "Your workspace"} · ${projects ? `${projects.length} active projects, ${atRisk} at risk` : "project data unavailable"}` })),
+      el("div", { className: "row" }, el("a", { className: "btn", href: "#/reports", textContent: "View reports" }), el("a", { className: "btn primary", href: "#/projects", textContent: "Open projects" }))),
     el(
       "div",
       { className: "grid kpis" },
-      el("section", { className: "card kpi" }, el("div", { className: "label", textContent: "Active projects" }), el("div", { className: "value", id: "kpi-projects", textContent: projects ? String(projects.length) : "—" })),
-      el("section", { className: "card kpi" }, el("div", { className: "label", textContent: "Total budget" }), el("div", { className: "value", textContent: total })),
-      el("section", { className: "card kpi" }, el("div", { className: "label", textContent: "At risk" }), el("div", { className: "value", textContent: String(atRisk) })),
-      el("section", { className: "card kpi" }, el("div", { className: "label", textContent: "Reports" }), el("div", { className: "value", textContent: state.reports ? String(state.reports.length) : "—" })),
+      kpiCard("blue", ICONS.folder, "Active projects", el("div", { className: "value", id: "kpi-projects", textContent: projects ? String(projects.length) : "—" }), projects ? `${projects.length - (Number(atRisk) || 0)} on track` : "Project service unavailable"),
+      kpiCard("teal", ICONS.wallet, "Total budget", el("div", { className: "value", textContent: total }), projects ? `Across ${projects.length} project${projects.length === 1 ? "" : "s"}` : "—"),
+      kpiCard("amber", ICONS.alert, "At risk", el("div", { className: "value", textContent: String(atRisk) }), projects ? `of ${projects.length} need attention` : "—"),
+      kpiCard("sky", ICONS.chart, "Reports", el("div", { className: "value", textContent: state.reports ? String(state.reports.length) : "—" }), state.reports ? "Refreshed every Monday" : "Reporting service unavailable"),
     ),
     projects ? insights(state, projects) : null,
     el(
@@ -133,7 +150,7 @@ function overview(state) {
       card(
         el("h2", { textContent: "Reports" }),
         state.reports
-          ? el("ul", { id: "reports", className: "plain" }, ...state.reports.map((r) => el("li", { textContent: r.title })))
+          ? el("ul", { id: "reports", className: "plain report-list" }, ...state.reports.map((r) => el("li", {}, el("span", { className: "tile" }, icon(ICONS.chart)), el("div", { className: "spacer" }, el("strong", { textContent: r.title }), el("div", { className: "muted", textContent: r.description ?? "" })), badge("Ready", "ok"))))
           : el("div", { id: "reports-empty", className: "empty" }, el("strong", { textContent: "No reports to show." }), "Reports could not be loaded."),
       ),
     ),

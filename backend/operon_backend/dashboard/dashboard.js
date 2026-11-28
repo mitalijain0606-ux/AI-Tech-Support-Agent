@@ -193,7 +193,7 @@
   }
 
   // Breakdown charts, computed from the same tickets (widths go through CSSOM, which the CSP allows).
-  const COLORS = ["#6d5efc", "#22d3ee", "#ec4899", "#f59e0b", "#10b981", "#a855f7"];
+  const COLORS = ["#2054e6", "#0f9d8a", "#e5a00d", "#0ea5e9", "#7c8cf8", "#94a3b8"];
   function tally(key) {
     const counts = new Map();
     for (const t of allTickets) counts.set(text(t[key]), (counts.get(text(t[key])) || 0) + 1);
@@ -210,7 +210,7 @@
     }));
   }
   function showCharts(count) {
-    const parts = [["open", "#f59e0b"], ["acknowledged", "#6d5efc"], ["closed", "#10b981"]];
+    const parts = [["open", "#e5a00d"], ["acknowledged", "#2054e6"], ["closed", "#0f9d8a"]];
     const total = Math.max(1, allTickets.length);
     $("chart-status").replaceChildren(...parts.filter(([s]) => count(s)).map(([s, color]) => {
       const seg = el("span", { title: s + ": " + count(s) });

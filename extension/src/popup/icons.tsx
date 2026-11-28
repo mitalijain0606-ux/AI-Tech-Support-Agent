@@ -43,15 +43,15 @@ export function LogoMark({ className = "" }: IconProps) {
     <svg viewBox="0 0 32 32" className={className} fill="none" aria-hidden>
       <defs>
         <linearGradient id="op-mark" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#a5b4fc" />
-          <stop offset="0.55" stopColor="#8b5cf6" />
-          <stop offset="1" stopColor="#22d3ee" />
+          <stop stopColor="#9db8ff" />
+          <stop offset="0.55" stopColor="#3b6cf5" />
+          <stop offset="1" stopColor="#14b8a6" />
         </linearGradient>
       </defs>
       <circle cx="16" cy="16" r="10.5" stroke="url(#op-mark)" strokeWidth="2.6" />
       <ellipse cx="16" cy="16" rx="14" ry="5.2" transform="rotate(-32 16 16)" stroke="#fff" strokeOpacity=".55" strokeWidth="1.2" />
       <circle cx="16" cy="16" r="3.4" fill="#fff" />
-      <circle cx="27.4" cy="9.2" r="1.7" fill="#22d3ee" />
+      <circle cx="27.4" cy="9.2" r="1.7" fill="#14b8a6" />
     </svg>
   );
 }

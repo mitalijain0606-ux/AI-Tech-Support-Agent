@@ -59,9 +59,9 @@ function confidenceViz(session, proposal) {
   const gauge = svgNode("svg", { viewBox: "0 0 44 44", class: "op-gauge", "aria-hidden": "true" });
   const defs = svgNode("defs");
   const grad = svgNode("linearGradient", { id: "op-gauge-grad", x1: "0", y1: "0", x2: "1", y2: "1" });
-  grad.append(svgNode("stop", { offset: "0", "stop-color": pct >= 50 ? "#09090b" : "#a16207" }), svgNode("stop", { offset: "1", "stop-color": pct >= 50 ? "#09090b" : "#a16207" }));
+  grad.append(svgNode("stop", { offset: "0", "stop-color": pct >= 50 ? "#2054e6" : "#e5a00d" }), svgNode("stop", { offset: "1", "stop-color": pct >= 50 ? "#0f9d8a" : "#d97706" }));
   defs.append(grad);
-  gauge.append(defs, svgNode("circle", { cx: 22, cy: 22, r, fill: "none", stroke: "#f4f4f5", "stroke-width": 4 }),
+  gauge.append(defs, svgNode("circle", { cx: 22, cy: 22, r, fill: "none", stroke: "#e8edf7", "stroke-width": 4 }),
     svgNode("circle", { class: "val", cx: 22, cy: 22, r, fill: "none", stroke: "url(#op-gauge-grad)", "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - pct / 100)).toFixed(1) }));
   const ev = Array.isArray(proposal?.evidence_ids) ? proposal.evidence_ids.length : 0;
   const kb = Array.isArray(session?.knowledge_references) ? session.knowledge_references.length : 0;

@@ -12,14 +12,14 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 
-export const PALETTE = ["#18181b", "#52525b", "#a1a1aa", "#2563eb", "#71717a", "#d4d4d8"];
+export const PALETTE = ["#2054e6", "#0f9d8a", "#e5a00d", "#38bdf8", "#7c8cf8", "#94a3b8"];
 
 /** A donut of `segments` ({label, value, color}) with a big number in the middle. */
 export function donut(segments, { center = "", caption = "", size = 132 } = {}) {
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
   const r = 15.9155; // circumference 100
   const svg = node("svg", { viewBox: "0 0 42 42", width: size, height: size, class: "chart-donut", role: "img", "aria-label": segments.map((s) => `${s.label}: ${s.value}`).join(", ") });
-  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#f4f4f5", "stroke-width": 4.5 }));
+  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#e8edf7", "stroke-width": 4.5 }));
   let offset = 25;
   segments.forEach((s, i) => {
     const pct = (s.value / total) * 100;
@@ -54,7 +54,7 @@ export function bars(items) {
 export function ring(pct, color, label) {
   const r = 15.9155;
   const svg = node("svg", { viewBox: "0 0 42 42", width: 76, height: 76, class: "chart-ring", "aria-hidden": "true" });
-  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#f4f4f5", "stroke-width": 3.5 }),
+  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#e8edf7", "stroke-width": 3.5 }),
     node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: color, "stroke-width": 3.5, "stroke-linecap": "round", "stroke-dasharray": `${pct} ${100 - pct}`, "stroke-dashoffset": 25, class: "arc" }));
   return el("div", { className: "ring" }, el("div", { className: "ring-svg" }, svg, el("strong", { textContent: `${pct}%` })), el("span", { textContent: label }));
 }

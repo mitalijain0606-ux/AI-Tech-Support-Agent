@@ -66,12 +66,12 @@ function Button({ children, onClick, variant = "secondary", disabled = false, fu
 }
 
 function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="inline-block rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#4f46e5] ring-1 ring-inset ring-[#6d5efc]/15">{children}</span>;
+  return <span className="inline-block rounded-md bg-brand-soft px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#1844c4] ring-1 ring-inset ring-[#2054e6]/15">{children}</span>;
 }
 
 function Section({ title, icon, tone = "default", children }: { title: string; icon?: React.ReactNode; tone?: "default" | "brand"; children: React.ReactNode }) {
   return (
-    <div className={`op-card op-in rounded-2xl bg-white p-3.5 ring-1 ${tone === "brand" ? "ring-[#6d5efc]/25" : "ring-slate-900/[.06]"}`}>
+    <div className={`op-card op-in rounded-2xl bg-white p-3.5 ring-1 ${tone === "brand" ? "ring-[#2054e6]/25" : "ring-slate-900/[.06]"}`}>
       <div className="mb-1.5 flex items-center gap-1.5">
         {icon && <span className="grid h-5 w-5 place-items-center rounded-md bg-brand-soft text-brand">{icon}</span>}
         <p className="text-[10.5px] font-bold uppercase tracking-[.08em] text-slate-500">{title}</p>
@@ -93,13 +93,13 @@ function Fact({ children }: { children: React.ReactNode }) {
 /** Confidence as an animated ring gauge (0–100). */
 function Gauge({ value }: { value: number }) {
   const r = 18, c = 2 * Math.PI * r;
-  const tone = value >= 75 ? "#10b981" : value >= 50 ? "#6d5efc" : "#f59e0b";
+  const tone = value >= 75 ? "#0f9d8a" : value >= 50 ? "#2054e6" : "#e5a00d";
   return (
     <div className="relative grid h-14 w-14 shrink-0 place-items-center" aria-label={`Confidence ${value}%`}>
       <svg viewBox="0 0 44 44" className="op-gauge absolute inset-0 -rotate-90">
         <defs>
           <linearGradient id="op-gauge-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#22d3ee" />
+            <stop offset="0" stopColor="#14b8a6" />
             <stop offset="1" stopColor={tone} />
           </linearGradient>
         </defs>
@@ -140,7 +140,7 @@ function Radar() {
   );
 }
 
-const CONFETTI_COLORS = ["#6d5efc", "#22d3ee", "#ec4899", "#10b981", "#f59e0b", "#a855f7"];
+const CONFETTI_COLORS = ["#2054e6", "#14b8a6", "#e5a00d", "#0f9d8a", "#e5a00d", "#1d4fdb"];
 function Confetti() {
   return (
     <span className="op-confetti" aria-hidden>
@@ -235,13 +235,13 @@ export function App() {
     state.phase === "resolved" ? "bg-emerald-400/15 text-emerald-200 ring-emerald-300/30"
     : state.phase === "escalated" || state.phase === "awaiting_approval" ? "bg-amber-400/15 text-amber-200 ring-amber-300/30"
     : state.phase === "error" ? "bg-rose-500/15 text-rose-200 ring-rose-300/30"
-    : busy ? "bg-[#8b5cf6]/25 text-violet-100 ring-violet-300/30"
+    : busy ? "bg-[#3b6cf5]/25 text-blue-100 ring-blue-300/30"
     : "bg-white/10 text-slate-200 ring-white/15";
   const phaseDot =
     state.phase === "resolved" ? "bg-emerald-300"
     : state.phase === "escalated" || state.phase === "awaiting_approval" ? "bg-amber-300"
     : state.phase === "error" ? "bg-rose-300"
-    : busy ? "bg-violet-200"
+    : busy ? "bg-blue-200"
     : "bg-slate-300";
   const stepIndex = STEPS.findIndex((s) => s.phase === state.phase);
   const confidence = Math.round((session?.confidence ?? 0) * 100);
@@ -257,7 +257,7 @@ export function App() {
             </span>
             <div className="leading-tight">
               <p className="text-[15px] font-semibold tracking-[-.01em]">Operon</p>
-              <p className="text-[10.5px] font-medium text-violet-200/80">AI technical support</p>
+              <p className="text-[10.5px] font-medium text-blue-200/80">AI technical support</p>
             </div>
           </div>
           <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-semibold ring-1 backdrop-blur ${phaseTone}`} aria-live="polite">
@@ -289,7 +289,7 @@ export function App() {
             <div className="flex items-start gap-3">
               <div className="op-orb shrink-0" aria-hidden><span className="orbit" /><span className="orbit b" /><span className="core" /></div>
               <div>
-              <h1 className="bg-gradient-to-r from-slate-900 via-[#4f46e5] to-[#a855f7] bg-clip-text text-[18px] font-bold tracking-[-.02em] text-transparent">What's going wrong?</h1>
+              <h1 className="bg-gradient-to-r from-slate-900 via-[#1844c4] to-[#1d4fdb] bg-clip-text text-[18px] font-bold tracking-[-.02em] text-transparent">What's going wrong?</h1>
               <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
                 Describe what's wrong on this page. Operon collects diagnostic evidence from this tab, explains the cause and proposes a fix — nothing changes without your approval.
               </p>
@@ -448,7 +448,7 @@ export function App() {
               </Section>
             )}
             {evidenceRequest?.requires_user_action && (
-              <p className="rounded-xl bg-violet-50 px-3 py-2 text-[11.5px] text-violet-900 ring-1 ring-violet-200/60">Reproduce the problem in the investigated tab, then continue — Operon will watch for a few seconds.</p>
+              <p className="rounded-xl bg-blue-50 px-3 py-2 text-[11.5px] text-blue-900 ring-1 ring-blue-200/60">Reproduce the problem in the investigated tab, then continue — Operon will watch for a few seconds.</p>
             )}
             <div className="flex gap-2">
               <Button variant="secondary" onClick={() => send({ type: "RESET" })}>Reset</Button>
@@ -476,9 +476,9 @@ export function App() {
                       const max = Math.max(ev, kb, cyc, 1);
                       return (
                         <>
-                          <StatBar label="Evidence" value={ev} max={max} tone="linear-gradient(90deg,#6d5efc,#8b5cf6)" />
-                          <StatBar label="Knowledge" value={kb} max={max} tone="linear-gradient(90deg,#22d3ee,#0ea5e9)" />
-                          <StatBar label="Cycles" value={cyc} max={max} tone="linear-gradient(90deg,#f472b6,#ec4899)" />
+                          <StatBar label="Evidence" value={ev} max={max} tone="linear-gradient(90deg,#2054e6,#3b6cf5)" />
+                          <StatBar label="Knowledge" value={kb} max={max} tone="linear-gradient(90deg,#14b8a6,#0ea5e9)" />
+                          <StatBar label="Cycles" value={cyc} max={max} tone="linear-gradient(90deg,#f5c451,#e5a00d)" />
                         </>
                       );
                     })()}
@@ -498,7 +498,7 @@ export function App() {
               <Section icon={<WrenchIcon className="h-3 w-3" />} title="Proposed fix" tone="brand">
                 <p className="text-[13px] font-semibold text-slate-900">{action.title}</p>
                 <p className="mt-0.5 text-[12px] leading-relaxed text-slate-600">{action.body}</p>
-                <p className="mt-2 overflow-x-auto whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 font-mono text-[10.5px] text-violet-200">
+                <p className="mt-2 overflow-x-auto whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 font-mono text-[10.5px] text-blue-200">
                   {pending.action_id} {Object.keys(pending.parameters).length > 0 && JSON.stringify(pending.parameters)}
                 </p>
                 <ul className="mt-2.5 space-y-1">
