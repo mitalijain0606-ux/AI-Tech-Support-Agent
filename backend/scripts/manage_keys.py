@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from operon_backend.auth import ROLES, create_api_key, is_expired, revoke_api_key  # noqa: E402
-from operon_backend.db import SessionLocal, init_db  # noqa: E402
+from operon_backend.db import SessionLocal, engine, init_db, schema_state  # noqa: E402
 from operon_backend.db_models import ApiKey  # noqa: E402
 
 
@@ -37,7 +37,15 @@ def main(argv: list[str] | None = None) -> int:
     revoke.add_argument("key_id")
     args = parser.parse_args(argv)
 
-    init_db()
+    if engine.dialect.name == "sqlite":
+        init_db()
+    else:
+        # A shared database belongs to its migrations and to the running server: never alter it
+        # from here (an ALTER would wait behind the live backend's open transactions).
+        current, head = schema_state()
+        if current != head:
+            print(f"Database schema is at {current or 'none'}, the code needs {head}: run `alembic upgrade head` first.", file=sys.stderr)
+            return 1
     db = SessionLocal()
     try:
         if args.command == "create":
