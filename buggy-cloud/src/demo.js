@@ -102,16 +102,16 @@ async function render() {
         return el("div", { className: "grid insights demo-insights" },
           el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Scenarios in this browser" })),
             donut([
-              { label: "Fault active", value: st.active, color: "#f43f5e" },
-              { label: "Fixed", value: st.fixed, color: "#10b981" },
-              { label: "Server-side", value: st.server, color: "#22d3ee" },
-              { label: "Not active", value: st.idle, color: "#c7c9d9" },
+              { label: "Fault active", value: st.active, color: "#b91c1c" },
+              { label: "Fixed", value: st.fixed, color: "#15803d" },
+              { label: "Server-side", value: st.server, color: "#18181b" },
+              { label: "Not active", value: st.idle, color: "#d4d4d8" },
             ], { center: String(BUGS.length), caption: "scenarios" })),
           el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Operon results" }), el("span", { className: "muted", textContent: `${outcomes.length} recorded` })),
             bars([
-              { label: "Resolved and verified", value: oc.resolved, color: "#10b981", color2: "#22d3ee" },
-              { label: "Escalated with a ticket", value: oc.escalated, color: "#f59e0b", color2: "#f97316" },
-              { label: "Fix rejected", value: oc.declined, color: "#a855f7", color2: "#6d5efc" },
+              { label: "Resolved and verified", value: oc.resolved, color: "#15803d" },
+              { label: "Escalated with a ticket", value: oc.escalated, color: "#ca8a04" },
+              { label: "Fix rejected", value: oc.declined, color: "#71717a" },
             ])),
         );
       })(),

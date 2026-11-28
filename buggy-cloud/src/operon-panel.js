@@ -33,7 +33,7 @@ function logoMark() {
   };
   const svg = node("svg", { viewBox: "0 0 32 32", fill: "none", "aria-hidden": "true" });
   const grad = node("linearGradient", { id: "op-mark-grad", x1: "4", y1: "4", x2: "28", y2: "28", gradientUnits: "userSpaceOnUse" });
-  grad.append(node("stop", { "stop-color": "#a5b4fc" }), node("stop", { offset: "0.55", "stop-color": "#8b5cf6" }), node("stop", { offset: "1", "stop-color": "#22d3ee" }));
+  grad.append(node("stop", { "stop-color": "#ffffff" }), node("stop", { offset: "1", "stop-color": "#d4d4d8" }));
   const defs = node("defs", {});
   defs.append(grad);
   svg.append(
@@ -41,7 +41,7 @@ function logoMark() {
     node("circle", { cx: "16", cy: "16", r: "10.5", stroke: "url(#op-mark-grad)", "stroke-width": "2.6" }),
     node("ellipse", { cx: "16", cy: "16", rx: "14", ry: "5.2", transform: "rotate(-32 16 16)", stroke: "#fff", "stroke-opacity": ".55", "stroke-width": "1.2" }),
     node("circle", { cx: "16", cy: "16", r: "3.4", fill: "#fff" }),
-    node("circle", { cx: "27.4", cy: "9.2", r: "1.7", fill: "#22d3ee" }),
+    node("circle", { cx: "27.4", cy: "9.2", r: "1.7", fill: "#ffffff" }),
   );
   return svg;
 }
@@ -59,10 +59,10 @@ function confidenceViz(session, proposal) {
   const gauge = svgNode("svg", { viewBox: "0 0 44 44", class: "op-gauge", "aria-hidden": "true" });
   const defs = svgNode("defs");
   const grad = svgNode("linearGradient", { id: "op-gauge-grad", x1: "0", y1: "0", x2: "1", y2: "1" });
-  grad.append(svgNode("stop", { offset: "0", "stop-color": "#22d3ee" }), svgNode("stop", { offset: "1", "stop-color": pct >= 75 ? "#10b981" : pct >= 50 ? "#6d5efc" : "#f59e0b" }));
+  grad.append(svgNode("stop", { offset: "0", "stop-color": pct >= 50 ? "#09090b" : "#a16207" }), svgNode("stop", { offset: "1", "stop-color": pct >= 50 ? "#09090b" : "#a16207" }));
   defs.append(grad);
-  gauge.append(defs, svgNode("circle", { cx: 22, cy: 22, r, fill: "none", stroke: "#eef0f6", "stroke-width": 5 }),
-    svgNode("circle", { class: "val", cx: 22, cy: 22, r, fill: "none", stroke: "url(#op-gauge-grad)", "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - pct / 100)).toFixed(1) }));
+  gauge.append(defs, svgNode("circle", { cx: 22, cy: 22, r, fill: "none", stroke: "#f4f4f5", "stroke-width": 4 }),
+    svgNode("circle", { class: "val", cx: 22, cy: 22, r, fill: "none", stroke: "url(#op-gauge-grad)", "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": c.toFixed(1), "stroke-dashoffset": (c * (1 - pct / 100)).toFixed(1) }));
   const ev = Array.isArray(proposal?.evidence_ids) ? proposal.evidence_ids.length : 0;
   const kb = Array.isArray(session?.knowledge_references) ? session.knowledge_references.length : 0;
   const cyc = Number(session?.investigation_cycle) || 1;
@@ -75,24 +75,6 @@ function confidenceViz(session, proposal) {
   return el("div", { className: "op-viz", id: "operon-confidence" },
     el("div", { className: "op-gauge-wrap" }, gauge, el("span", { className: "op-gauge-num", textContent: `${pct}%` })),
     el("div", { className: "op-stats" }, el("p", { className: "op-stats-head", textContent: "Confidence · based on" }), bar("Evidence", ev, "a"), bar("Knowledge", kb, "b"), bar("Cycles", cyc, "c")));
-}
-
-// A one-shot confetti burst over the panel when the backend verified a fix.
-function burst(panel) {
-  const colors = ["#6d5efc", "#22d3ee", "#ec4899", "#10b981", "#f59e0b", "#a855f7"];
-  const layer = el("div", { className: "op-burst", ariaHidden: "true" });
-  for (let i = 0; i < 28; i++) {
-    const a = (i / 28) * Math.PI * 2, d = 70 + (i % 4) * 22;
-    const bit = el("i");
-    bit.style.background = colors[i % colors.length];
-    bit.style.setProperty("--x", `${Math.round(Math.cos(a) * d)}px`);
-    bit.style.setProperty("--y", `${Math.round(Math.sin(a) * d * 0.8)}px`);
-    bit.style.setProperty("--r", `${(i * 67) % 360}deg`);
-    bit.style.animationDelay = `${(i % 5) * 0.03}s`;
-    layer.append(bit);
-  }
-  panel.append(layer);
-  setTimeout(() => layer.remove(), 1600);
 }
 
 const el = (tag, props = {}, ...kids) => {
@@ -167,13 +149,12 @@ export async function mountOperon({ root, reobserve }) {
     return chip;
   }));
   const diagnose = el("button", { id: "operon-diagnose", type: "button", className: "btn primary op-wide", textContent: "Start investigation" });
-  const orb = el("div", { className: "op-orb", ariaHidden: "true" }, el("span", { className: "orbit" }), el("span", { className: "orbit b" }), el("span", { className: "core" }));
   const intro = el("div", { id: "operon-intro", className: "op-intro" },
-    el("div", { className: "op-hello" }, orb, el("div", {}, el("strong", { className: "op-hello-title", textContent: "How can I help?" }), el("span", { className: "op-hello-sub", textContent: "Evidence-based fixes, only with your approval" }))),
+    el("strong", { className: "op-hello-title", textContent: "How can I help?" }),
     el("p", { className: "op-lead", textContent: "Hi! I'm Operon. Tell me what isn't working — I'll look at what this page is doing, explain the problem, and suggest a fix. Nothing changes without your approval." }),
     issue, chips, diagnose);
   const status = el("p", { id: "operon-status", className: "op-status", role: "status", textContent: "Operon is ready." });
-  const scan = el("div", { className: "op-scan", ariaHidden: "true" }, el("span", { className: "sweep" }), el("span", { className: "blip" }), el("span", { className: "blip" }), el("span", { className: "blip" }), el("span", { className: "op-scan-core" }, logoMark()));
+  const scan = el("div", { className: "op-scan", ariaHidden: "true" });
   const steps = el("ol", { id: "operon-steps", className: "op-steps" });
   const detail = el("div", { id: "operon-detail", className: "op-detail" });
   const approve = el("button", { id: "operon-approve", type: "button", className: "btn primary", textContent: "Approve fix", hidden: true });
@@ -189,7 +170,7 @@ export async function mountOperon({ root, reobserve }) {
   const dev = el("details", { id: "operon-dev", className: "op-dev" }, el("summary", { textContent: "Developer details" }), devInfo);
   const body = el("div", { className: "op-body" }, intro, el("div", { className: "op-status-row" }, pill, status), scan, steps, detail, answerForm, el("div", { className: "op-actions" }, cont, retry, fresh), dev);
   const panel = el("section", { id: "operon-panel", className: "op-panel", "aria-label": "Operon support assistant" },
-    el("header", { className: "op-head" }, el("div", { className: "op-aurora", ariaHidden: "true" }, el("span"), el("span"), el("span")), el("span", { className: "op-logo" }, logoMark()), el("div", { className: "op-titles" }, el("h2", { textContent: "Operon Support" }), el("span", { className: "op-sub", textContent: "AI troubleshooting for NexaDesk" })), minimize),
+    el("header", { className: "op-head" }, el("span", { className: "op-logo" }, logoMark()), el("div", { className: "op-titles" }, el("h2", { textContent: "Operon Support" }), el("span", { className: "op-sub", textContent: "AI troubleshooting for NexaDesk" })), minimize),
     body, decision);
   const launcher = el("button", { type: "button", id: "operon-launcher", className: "op-launcher", hidden: true }, el("span", { className: "op-logo" }, logoMark()), "Need help?");
   document.body.append(panel, launcher);
@@ -215,7 +196,6 @@ export async function mountOperon({ root, reobserve }) {
     const [label, kind] = PILL[(state || "ready").split(":")[0]] ?? PILL.ready;
     pill.textContent = label;
     pill.className = `op-pill ${kind}`.trim();
-    if (state === "resolved" && !panel.querySelector(".op-burst")) burst(panel);
   };
   const busy = (on) => {
     for (const b of [diagnose, approve, reject, sendAnswer, cont, retry, fresh]) b.disabled = on;

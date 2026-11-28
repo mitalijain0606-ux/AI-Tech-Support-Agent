@@ -12,19 +12,19 @@ const el = (tag, props = {}, ...kids) => {
   return n;
 };
 
-export const PALETTE = ["#6d5efc", "#22d3ee", "#ec4899", "#f59e0b", "#10b981", "#a855f7"];
+export const PALETTE = ["#18181b", "#52525b", "#a1a1aa", "#2563eb", "#71717a", "#d4d4d8"];
 
 /** A donut of `segments` ({label, value, color}) with a big number in the middle. */
 export function donut(segments, { center = "", caption = "", size = 132 } = {}) {
   const total = segments.reduce((s, x) => s + x.value, 0) || 1;
   const r = 15.9155; // circumference 100
   const svg = node("svg", { viewBox: "0 0 42 42", width: size, height: size, class: "chart-donut", role: "img", "aria-label": segments.map((s) => `${s.label}: ${s.value}`).join(", ") });
-  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#eef0f6", "stroke-width": 5.5 }));
+  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#f4f4f5", "stroke-width": 4.5 }));
   let offset = 25;
   segments.forEach((s, i) => {
     const pct = (s.value / total) * 100;
     if (!pct) return;
-    const arc = node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: s.color, "stroke-width": 5.5, "stroke-dasharray": `${Math.max(0, pct - 1.2)} ${100 - Math.max(0, pct - 1.2)}`, "stroke-dashoffset": offset, "stroke-linecap": "round", class: "arc" });
+    const arc = node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: s.color, "stroke-width": 4.5, "stroke-dasharray": `${Math.max(0, pct - 0.8)} ${100 - Math.max(0, pct - 0.8)}`, "stroke-dashoffset": offset, "stroke-linecap": "round", class: "arc" });
     arc.style.animationDelay = `${i * 0.12}s`;
     svg.append(arc);
     offset -= pct;
@@ -44,7 +44,7 @@ export function bars(items) {
   return el("div", { className: "hbars" }, ...items.map((it, i) => {
     const fill = el("span", { className: "hbar-fill" });
     fill.style.width = `${(it.value / max) * 100}%`;
-    fill.style.background = `linear-gradient(90deg, ${it.color}, ${it.color2 ?? it.color})`;
+    fill.style.background = it.color;
     fill.style.animationDelay = `${i * 0.1}s`;
     return el("div", { className: "hbar" }, el("div", { className: "hbar-head" }, el("span", { textContent: it.label }), el("b", { textContent: it.display ?? String(it.value) })), el("div", { className: "hbar-track" }, fill));
   }));
@@ -54,7 +54,7 @@ export function bars(items) {
 export function ring(pct, color, label) {
   const r = 15.9155;
   const svg = node("svg", { viewBox: "0 0 42 42", width: 76, height: 76, class: "chart-ring", "aria-hidden": "true" });
-  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#eef0f6", "stroke-width": 4 }),
-    node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: color, "stroke-width": 4, "stroke-linecap": "round", "stroke-dasharray": `${pct} ${100 - pct}`, "stroke-dashoffset": 25, class: "arc" }));
+  svg.append(node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: "#f4f4f5", "stroke-width": 3.5 }),
+    node("circle", { cx: 21, cy: 21, r, fill: "none", stroke: color, "stroke-width": 3.5, "stroke-linecap": "round", "stroke-dasharray": `${pct} ${100 - pct}`, "stroke-dashoffset": 25, class: "arc" }));
   return el("div", { className: "ring" }, el("div", { className: "ring-svg" }, svg, el("strong", { textContent: `${pct}%` })), el("span", { textContent: label }));
 }

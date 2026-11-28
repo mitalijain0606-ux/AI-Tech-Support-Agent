@@ -8,7 +8,7 @@
 import { BUGS } from "./bugs.js";
 import { HELP_ARTICLES, NOTIFICATIONS } from "./mock-data.js";
 import { formatDate, formatMoney } from "./prefs.js";
-import { PALETTE, bars, donut, ring } from "./charts.js";
+import { bars, donut, ring } from "./charts.js";
 
 export const ROUTES = Object.freeze([
   { hash: "#/", title: "Overview", icon: "M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10" },
@@ -80,16 +80,16 @@ function insights(state, projects) {
   return el(
     "div",
     { className: "grid insights" },
-    el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Budget by project" }), badge("Live", "info")),
-      bars(projects.map((p, i) => ({ label: p.name, value: p.budget, display: safe(state, () => formatMoney(p.budget, state.prefs)), color: PALETTE[i % PALETTE.length], color2: PALETTE[(i + 1) % PALETTE.length] })))),
+    el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Budget by project" }), el("span", { className: "muted", textContent: `${projects.length} projects` })),
+      bars(projects.map((p, i) => ({ label: p.name, value: p.budget, display: safe(state, () => formatMoney(p.budget, state.prefs)), color: p.status === "at_risk" ? "#ca8a04" : "#18181b" })))),
     el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Delivery health" })),
       donut([
-        { label: STATUS_LABEL.active, value: counts.active, color: "#10b981" },
-        { label: STATUS_LABEL.at_risk, value: counts.at_risk, color: "#f59e0b" },
-        { label: STATUS_LABEL.done, value: counts.done, color: "#6d5efc" },
+        { label: STATUS_LABEL.active, value: counts.active, color: "#18181b" },
+        { label: STATUS_LABEL.at_risk, value: counts.at_risk, color: "#ca8a04" },
+        { label: STATUS_LABEL.done, value: counts.done, color: "#a1a1aa" },
       ], { center: String(projects.length), caption: "projects" })),
     el("section", { className: "card chart-card" }, el("div", { className: "chart-title" }, el("h2", { textContent: "Progress" }), el("span", { className: "muted", textContent: `avg ${avg}%` })),
-      el("div", { className: "rings" }, ...projects.map((p) => ring(Math.max(0, Math.min(100, Number(p.progress) || 0)), p.status === "at_risk" ? "#f59e0b" : "#6d5efc", p.name)))),
+      el("div", { className: "rings" }, ...projects.map((p) => ring(Math.max(0, Math.min(100, Number(p.progress) || 0)), p.status === "at_risk" ? "#ca8a04" : "#18181b", p.name)))),
   );
 }
 
