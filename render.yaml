@@ -95,7 +95,7 @@ services:
   # setting, live. Stateless and needs no environment values: the snippet carries the backend URL
   # and the site key, and the backend accepts site keys from any origin (no CORS change needed).
   - type: web
-    name: brightcart-demo-store
+    name: brightcart-store
     runtime: node
     plan: free
     region: singapore

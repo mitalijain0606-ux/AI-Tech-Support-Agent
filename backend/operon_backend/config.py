@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     public_site_keys_per_ip_per_minute: int = 3
     public_site_keys_per_hour: int = 120
     # Links on the Get started page: the broken demo store to try the snippet on, and the extension.
-    demo_site_url: str = "https://brightcart-demo-store.onrender.com"
+    demo_site_url: str = "https://brightcart-store.onrender.com"
     extension_download_url: str = "https://github.com/mitalijain0606-ux/AI-Tech-Support-Agent/releases/latest/download/operon-extension.zip"
 
     # Requests per minute per caller (API key, else client IP). The LLM-backed
