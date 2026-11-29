@@ -76,3 +76,8 @@ button:disabled { opacity: .55; cursor: default; }
 .pipeline li::before { content: counter(s); grid-row: span 2; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--soft); border: 1px solid var(--line); }
 .pipeline span { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .live.listening .dot { animation: none; } }
+.demo-links { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.demo-links a { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); text-decoration: none; color: var(--fg); transition: border-color .15s, transform .12s; }
+.demo-links a:hover { border-color: var(--accent); transform: translateY(-1px); }
+.demo-links strong { color: var(--accent); font-size: 14px; }
+.demo-links span { color: var(--muted); font-size: 13px; }
