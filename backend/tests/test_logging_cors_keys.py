@@ -112,9 +112,12 @@ def test_an_unhandled_error_is_logged_with_its_type_and_answered_with_a_generic_
 # ---- CORS ---------------------------------------------------------------------------------------------------------
 
 
-def test_cors_is_off_by_default():
-    res = client.options("/api/sessions", headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
-    assert "access-control-allow-origin" not in res.headers
+def test_cors_is_off_by_default_outside_the_embed_api():
+    # Only the embed API (sessions, /api/embed/) answers other websites, and which keys work
+    # from there is decided per tenant (test_embed.py). Everything else stays closed.
+    for path in ("/api/tickets", "/api/admin/keys", "/ready"):
+        res = client.options(path, headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"})
+        assert "access-control-allow-origin" not in res.headers
     assert "access-control-allow-origin" not in client.get("/health", headers={"Origin": "https://evil.example"}).headers
 
 

@@ -1,6 +1,150 @@
-# Operon — AI technical-support agent
+# Operon — AI tech support that fixes the page
 
-Operon is a Chrome extension plus a backend that investigates a broken web
+Operon is an AI support agent for web apps. When something breaks for a user, Operon looks at
+what the page is **really** doing (console errors, failed requests, the shape of saved data),
+explains the root cause in plain language, proposes **one** narrow fix from a closed list, runs it
+**only after the user approves**, and then the backend **verifies** that the problem is actually
+gone. If it can't fix something safely from the browser (a failing API, an expired login), it
+opens a support ticket with everything it collected.
+
+It installs like Intercom or Sentry: **one script tag on any website**. For sites you don't own,
+the same agent runs as a **Chrome extension**.
+
+## Try it live
+
+| What | Link |
+|---|---|
+| **Get started** — create a site key and copy the one-line install | https://operon-backend-lgpa.onrender.com/get-started |
+| **Brightcart** — a separate, broken online store to install Operon on, live | https://brightcart-demo-store.onrender.com |
+| **NexaDesk** — a SaaS demo app with 8 reproducible bugs and Operon built in | https://nexadesk-vqhw.onrender.com (presenter console: [`/demo`](https://nexadesk-vqhw.onrender.com/demo)) |
+| **Support console** — the tickets Operon escalated to humans | https://operon-backend-lgpa.onrender.com/dashboard |
+| **Chrome extension** — download the zip | [operon-extension.zip](https://github.com/mitalijain0606-ux/AI-Tech-Support-Agent/releases/latest/download/operon-extension.zip) |
+
+The services run on Render's free plan and sleep when idle: open each link once, about a minute
+before a demo.
+
+## Install on any website in one line
+
+1. Open **[Get started](https://operon-backend-lgpa.onrender.com/get-started)** and click
+   **Create my site key**.
+2. Paste the line it gives you first thing in your site's `<head>`:
+
+   ```html
+   <script src="https://operon-backend-lgpa.onrender.com/embed/operon.js" data-key="opk_…"></script>
+   ```
+
+3. Reload your site. A **Need help?** button appears, and the Get started page turns green:
+   *"Operon is live on your-site.com"*.
+
+That's the whole install: no build step, no framework, no backend changes. In a site builder
+(Shopify, Webflow, WordPress) the line goes into **Settings → Custom code → Head**.
+
+**What the line does.** It loads one ~56 KB script that starts the Operon SDK straight away (so
+errors from the first render are captured), then mounts the widget inside a **Shadow DOM**, so the
+site's CSS can't break the widget and the widget can't restyle the site. After a fix, it re-checks
+the page by loading it again in a hidden frame and replaying what that frame reports, so the
+backend can decide whether the same errors came back. Optional attributes:
+
+| Attribute | Meaning |
+|---|---|
+| `data-key` (required) | The site key from Get started |
+| `data-storage-keys="a,b"` | `localStorage` keys Operon may inspect (shape only, never values) and clear. Default: the keys the site has saved when the page loads (max 25) |
+| `data-site-name="Shop"` | The name shown in the widget. Default: from the page title |
+| `data-open="true"` | Open the panel immediately instead of showing the launcher |
+| `data-reobserve="fnName"` | A global function that re-runs the failing code path after a fix, instead of the hidden-frame re-check |
+
+**Site keys and safety.** A site key ships inside a public page, so (like a Sentry DSN or an
+Intercom app id) it is public by design: it is a short-lived *user* key of a sandbox tenant
+(`playground`), it can only use the support API, and it expires after 24 hours. Keys of every
+other tenant are refused (403) when a browser sends them from a website that isn't in
+`CORS_ALLOW_ORIGINS`. The backend never sets CORS credentials; the API uses bearer tokens, not
+cookies. See [`backend/operon_backend/embed.py`](backend/operon_backend/embed.py).
+
+## Install the Chrome extension (no code on the site)
+
+1. Download **[operon-extension.zip](https://github.com/mitalijain0606-ux/AI-Tech-Support-Agent/releases/latest/download/operon-extension.zip)** and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the
+   unzipped `operon-extension` folder.
+3. Click the Operon icon → **Backend access** → paste a site key from
+   [Get started](https://operon-backend-lgpa.onrender.com/get-started).
+4. Open Brightcart or NexaDesk and click **Ask Operon**.
+
+The downloadable build talks to the hosted backend and works on the hosted demo sites
+(`*.onrender.com`). For your own site, build it yourself:
+`cd extension && npm ci && OPERON_TARGET_ORIGIN=https://your.site OPERON_BACKEND_URL=https://your-backend npm run build -- nexadesk`.
+The zip is rebuilt and published by [`.github/workflows/release-extension.yml`](.github/workflows/release-extension.yml)
+on every change to `extension/`.
+
+## The 2-minute demo: a live install on a site Operon has never seen
+
+1. Open [Brightcart](https://brightcart-demo-store.onrender.com). The cart is broken: *"We couldn't
+   load your cart. Checkout is unavailable."* There is no Operon on the page.
+2. Open [Get started](https://operon-backend-lgpa.onrender.com/get-started) → **Create my site key**
+   → **Copy** the line. Step 3 on that page says *Listening…*
+3. In Brightcart open **Store settings → Custom code**, paste the line, **Save and publish**.
+   The **Need help?** button appears, and Get started turns green: *"Operon is live on
+   brightcart-demo-store.onrender.com"*.
+4. **Need help?** → *"My cart won't load"* → **Start investigation**. Operon finds that the saved
+   value `brightcart_cart` is corrupted JSON, shows its confidence and the evidence, and proposes
+   removing just that one value.
+5. **Approve fix**. The backend verifies the fix (*"Fixed and verified by the Operon backend"*).
+   **Reload page to see the fix**: the cart works.
+6. The other path: **Store settings → Demo tools → Take payments offline**, add something to the
+   cart, check out (it fails), ask Operon. It explains that the payment service answers 503, changes
+   nothing, and opens a ticket you can see in the [support console](https://operon-backend-lgpa.onrender.com/dashboard).
+
+The NexaDesk walkthrough (8 scenarios, presenter console) is in
+[`docs/HACKATHON_DEMO_GUIDE.md`](docs/HACKATHON_DEMO_GUIDE.md).
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    W["Website + one-line embed<br/>(widget in Shadow DOM, SDK)"]
+    X["Chrome extension<br/>(for sites you don't own)"]
+  end
+  subgraph Backend["Operon backend (FastAPI on Render)"]
+    S["Sessions + state machine"]
+    R["Knowledge base retrieval<br/>(MiniLM, pgvector)"]
+    L["Diagnosis<br/>(Groq LLM, grounded)"]
+    P["Policy + approval"]
+    V["Verification"]
+    T["Tickets + support console"]
+  end
+  DB[("Postgres (Neon)")]
+  W -- "evidence (redacted)" --> S
+  X -- "evidence (redacted)" --> S
+  S --> R --> L --> P
+  P -- "proposed fix" --> W
+  W -- "approved action + re-observation" --> V
+  V -- "passed: resolved / failed: retry or escalate" --> T
+  S --- DB
+```
+
+1. **Evidence.** The widget or extension collects only what the backend asks for, redacted
+   before it leaves the browser.
+2. **Investigate.** The backend classifies the problem, retrieves matching troubleshooting
+   articles, and asks the model for a diagnosis that must cite the evidence.
+3. **Plan + policy.** One action from a closed list (`clear_storage_key`, `reset_user_preference`,
+   `unregister_service_worker`, …), checked by a server-side policy; anything that changes data
+   needs the user's approval.
+4. **Fix + verify.** Only the approved action runs. The page is observed again and the **backend**
+   decides passed / failed / inconclusive. A failed fix is retried differently or escalated.
+5. **Escalate.** No safe fix (server errors, auth, CORS)? A ticket with everything collected.
+
+| Part | Where |
+|---|---|
+| Backend: sessions, retrieval, diagnosis, policy, verification, tickets, keys, embed | [`backend/`](backend/) |
+| One-line embed (loader, widget, hidden-frame re-check) | [`sdk/embed/`](sdk/embed/) → built into [`backend/operon_backend/embed/operon.js`](backend/operon_backend/embed/) |
+| SDK for apps that integrate in code | [`sdk/`](sdk/) |
+| Chrome extension | [`extension/`](extension/) |
+| Brightcart, the broken store for the live install | [`demo-store/`](demo-store/) |
+| NexaDesk, the SaaS demo app with 8 bugs | [`buggy-cloud/`](buggy-cloud/) |
+
+## More detail
+
+Operon started as a Chrome extension plus a backend that investigates a broken web
 page the way a support engineer would. It asks the browser for specific
 evidence, reasons over it, proposes the smallest safe fix, gets the user's
 approval when policy requires it, runs the fix, and then **verifies on the
@@ -22,6 +166,7 @@ verification evidence is in [`docs/FEATURE_AUDIT_REPORT.md`](docs/FEATURE_AUDIT_
 How every part is tested, and what has been validated against real services, is in
 [`docs/TESTING.md`](docs/TESTING.md). The investigation design is in
 [`AGENT_ARCHITECTURE.md`](AGENT_ARCHITECTURE.md).
+
 
 ## Why Operon
 
@@ -159,15 +304,17 @@ backend/                 FastAPI + SQLAlchemy (SQLite, or Postgres + pgvector)
   tests/                 offline suite; tests/live/ for real Groq / embeddings
 extension/               MV3, TypeScript + React, esbuild per target
   src/                   background.ts, content.ts, popup/, lib/{types,sanitize,progress,appbridge}.ts
-  targets/               github.json (real), e2e-local.json (local fixtures), fake-saas.json (unset)
+  targets/               github.json (real), hosted.json (the downloadable build), e2e-local.json, ...
   tests/                 node:test unit tests against the real bundled source
   e2e/                   browser E2E: local suite, github.com demo, Buggy Cloud
 sdk/                     Operon SDK for sites you control: client (init/diagnose/resume/answer/decide), shared redaction, types, build
+  embed/                 the one-line embed: loader, Shadow-DOM widget, hidden-frame re-check (scripts/build-embed.mjs)
+demo-store/              Brightcart, a broken online store with a "Custom code" setting, for the live install
 buggy-cloud/             NexaDesk, the demo SaaS app: 8 reproducible scenarios, support widget, /demo console
 scripts/                 dev-local.mjs (one-command local stack), reproduce-ticket.mjs
 docs/                    IMPLEMENTATION_STATUS, DEPLOYMENT, DEMO_REHEARSAL, SDK_VS_EXTENSION,
                          TESTING, plan/, knowledge-base/, archive/
-render.yaml, .github/    Render deployment blueprint and CI workflow
+render.yaml, .github/    Render deployment blueprint, CI, and the extension release workflow
 ```
 
 [`PROJECT_STRUCTURE.md`](PROJECT_STRUCTURE.md) has the per-file breakdown.

@@ -1,0 +1,6 @@
+{
+  "domain": "the hosted Operon demo sites (NexaDesk, Brightcart) on *.onrender.com",
+  "match": ["https://*.onrender.com/*"],
+  "backend_url": "https://operon-backend-lgpa.onrender.com",
+  "note": "The downloadable build (GitHub release). Works on every demo site hosted on Render, whatever suffix Render gave its URL."
+}

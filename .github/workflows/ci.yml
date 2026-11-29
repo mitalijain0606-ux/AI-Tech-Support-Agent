@@ -100,6 +100,12 @@ jobs:
           node --check sdk/operon-sdk.js && node --check sdk/redact.js
           extension/node_modules/.bin/tsc --noEmit --strict --module esnext --moduleResolution bundler --target es2022 --skipLibCheck sdk/operon-sdk.d.ts sdk/redact.d.ts
         working-directory: .
+      - name: Brightcart demo store unit tests
+        run: npm test
+        working-directory: demo-store
+      - name: Embed bundle is up to date (backend/operon_backend/embed/operon.js)
+        run: node sdk/scripts/build-embed.mjs --check
+        working-directory: .
       - name: Ticket-reproduction tool unit tests
         run: node --test scripts/tests/*.test.mjs
         working-directory: .
@@ -168,6 +174,9 @@ jobs:
         working-directory: extension
       - name: Demo journey through the SDK widget and the extension (NexaDesk)
         run: npm run e2e:journey
+        working-directory: extension
+      - name: One-line install on a second site (Get started → Brightcart → verified fix, escalation, origin policy)
+        run: npm run e2e:embed
         working-directory: extension
       - name: Browser E2E — multi-issue complaints, session expiry, admin key API
         run: npm run e2e:completion

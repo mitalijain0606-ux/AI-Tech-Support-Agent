@@ -5,7 +5,7 @@
 # event bus, and loads a ~90 MB ONNX embedding model at start. See
 # docs/DEPLOYMENT.md for the full reasoning and the manual steps.
 #
-# NOTHING IN THIS FILE HAS BEEN DEPLOYED. Secrets are `sync: false`: Render asks
+# Deployed on Render (see docs/DEPLOYMENT.md). Secrets are `sync: false`: Render asks
 # for them in the dashboard; they are never stored in this repository.
 services:
   - type: web
@@ -89,3 +89,19 @@ services:
         value: reports
       - key: APP_ORIGIN               # https URL of the nexadesk service (CORS for its reports request)
         sync: false
+
+  # Brightcart, a separate broken online store with NO Operon in it. During the demo the Operon
+  # one-line snippet (from the backend's /get-started page) is pasted into its "Custom code"
+  # setting, live. Stateless and needs no environment values: the snippet carries the backend URL
+  # and the site key, and the backend accepts site keys from any origin (no CORS change needed).
+  - type: web
+    name: brightcart-demo-store
+    runtime: node
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    buildCommand: node --version
+    startCommand: node demo-store/server.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

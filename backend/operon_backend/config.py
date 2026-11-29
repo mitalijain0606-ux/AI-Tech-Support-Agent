@@ -20,6 +20,22 @@ class Settings(BaseSettings):
     # development only and is rejected in production.
     cors_allow_origins: str = ""
 
+    # One-line embed (embed.py). Keys of these tenants may be used from ANY website (the
+    # "public site key" model of Intercom/Sentry): the browser sends them, so they are public by
+    # nature, and CORS adds no protection to a bearer token without cookies. Keys of every other
+    # tenant still only work from CORS_ALLOW_ORIGINS (or no browser origin at all).
+    embed_any_origin_tenants: str = "playground"
+    # The Get started page hands out short-lived site keys of this tenant to anyone who asks:
+    # a "user" key, valid this many hours, a few per address per minute and a cap per hour.
+    public_site_keys_enabled: bool = True
+    public_site_key_tenant: str = "playground"
+    public_site_key_ttl_hours: int = 24
+    public_site_keys_per_ip_per_minute: int = 3
+    public_site_keys_per_hour: int = 120
+    # Links on the Get started page: the broken demo store to try the snippet on, and the extension.
+    demo_site_url: str = "https://brightcart-demo-store.onrender.com"
+    extension_download_url: str = "https://github.com/mitalijain0606-ux/AI-Tech-Support-Agent/releases/latest/download/operon-extension.zip"
+
     # Requests per minute per caller (API key, else client IP). The LLM-backed
     # endpoints have their own, lower budget because each call costs money.
     rate_limit_per_minute: int = 120
@@ -98,6 +114,10 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_allow_origins.split(",") if o.strip()]
+
+    @property
+    def embed_tenants(self) -> set[str]:
+        return {t.strip() for t in self.embed_any_origin_tenants.split(",") if t.strip()}
 
     @property
     def is_sqlite(self) -> bool:

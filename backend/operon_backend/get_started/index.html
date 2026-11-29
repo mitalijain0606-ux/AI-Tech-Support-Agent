@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Get started · Operon</title>
+  <link rel="stylesheet" href="/get-started/get-started.css">
+  <script src="/get-started/get-started.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="topbar">
+      <div class="brand"><span class="mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><defs><linearGradient id="gs-mark" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#9db8ff"/><stop offset="0.55" stop-color="#3b6cf5"/><stop offset="1" stop-color="#2dd4bf"/></linearGradient></defs><circle cx="16" cy="16" r="10.5" stroke="url(#gs-mark)" stroke-width="2.6"/><ellipse cx="16" cy="16" rx="14" ry="5.2" transform="rotate(-32 16 16)" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><circle cx="16" cy="16" r="3.4" fill="#fff"/><circle cx="27.4" cy="9.2" r="1.7" fill="#2dd4bf"/></svg></span><div><strong>Operon</strong><span>AI tech support that fixes the page</span></div></div>
+      <nav class="toplinks"><a href="/get-started" class="on">Get started</a><a href="/dashboard">Support console</a><a href="https://github.com/mitalijain0606-ux/AI-Tech-Support-Agent" rel="noopener">GitHub</a></nav>
+    </div>
+    <div class="hero">
+      <p class="eyebrow">Install in under a minute</p>
+      <h1>Add Operon to any website with one line.</h1>
+      <p class="sub">Paste one script tag into your site. Operon appears as a support widget, reads what is really going wrong on the page, explains it, and fixes it once your user approves. Then the backend verifies the fix actually worked.</p>
+      <ul class="pills"><li>No build step</li><li>Works with any framework</li><li>Nothing changes without approval</li><li>Verified, not assumed</li></ul>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <main class="steps">
+      <section class="card step" id="step-key">
+        <div class="num">1</div>
+        <div class="body">
+          <h2>Create a site key</h2>
+          <p class="muted">A site key identifies your site to Operon. It ships inside your page, so it is a public key: it only works for the Operon support widget, in a sandbox tenant, and expires after <span id="ttl">24</span> hours.</p>
+          <div class="row"><button id="create-key" type="button" class="primary">Create my site key</button><span id="key-message" class="muted" role="status"></span></div>
+          <div id="key-box" class="keybox" hidden><code id="key-value"></code><span class="muted" id="key-expiry"></span></div>
+        </div>
+      </section>
+
+      <section class="card step" id="step-snippet">
+        <div class="num">2</div>
+        <div class="body">
+          <h2>Paste this line into your site's &lt;head&gt;</h2>
+          <p class="muted">Put it first in &lt;head&gt;, before your own scripts, so Operon sees errors from the very first render.</p>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" class="tab on" data-tab="html" aria-selected="true">HTML</button>
+            <button type="button" role="tab" class="tab" data-tab="react" aria-selected="false">React / Next.js</button>
+            <button type="button" role="tab" class="tab" data-tab="builder" aria-selected="false">Shopify · Webflow · WordPress</button>
+          </div>
+          <div class="code"><button id="copy" type="button" class="copy">Copy</button><pre id="snippet"></pre></div>
+          <p id="builder-note" class="muted note" hidden>In your site builder open <strong>Settings → Custom code</strong> (Shopify: <em>theme.liquid</em>; Webflow: <em>Project settings → Custom code → Head code</em>; WordPress: a "header scripts" plugin), paste the line, and publish.</p>
+        </div>
+      </section>
+
+      <section class="card step" id="step-live">
+        <div class="num">3</div>
+        <div class="body">
+          <h2>Watch it go live</h2>
+          <p class="muted">This page listens for your snippet. Open your site (or the demo store below) and the status turns green the moment Operon loads there.</p>
+          <div id="live" class="live waiting"><span class="dot"></span><span id="live-text">Create a site key first.</span></div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="side">
+      <section class="card try">
+        <p class="eyebrow dark">Try it now</p>
+        <h2>Fix a real bug on a broken store</h2>
+        <p class="muted"><strong>Brightcart</strong> is a separate online store with no Operon in it, and its cart is broken. Install Operon on it live:</p>
+        <ol class="howto">
+          <li>Copy your line from step 2.</li>
+          <li>Open Brightcart's <strong>Store settings → Custom code</strong>, paste it and press <strong>Save and publish</strong>.</li>
+          <li>Click <strong>Need help?</strong>, describe the problem, approve the fix.</li>
+        </ol>
+        <a id="demo-site" class="button primary" href="#" rel="noopener" target="_blank">Open Brightcart's custom code settings</a>
+      </section>
+
+      <section class="card ext">
+        <p class="eyebrow dark">Don't own the site?</p>
+        <h2>Use the Chrome extension</h2>
+        <p class="muted">Same backend, same safety rules, no code on the site. Works on the hosted demo sites.</p>
+        <ol class="howto">
+          <li>Download and unzip the extension.</li>
+          <li>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong>, click <strong>Load unpacked</strong> and pick the unzipped folder.</li>
+          <li>Open the Operon popup → <strong>Backend access</strong> → paste your site key.</li>
+        </ol>
+        <a id="ext-download" class="button" href="#" rel="noopener">Download operon-extension.zip</a>
+      </section>
+
+      <section class="card flow">
+        <h2>What happens after install</h2>
+        <ol class="pipeline">
+          <li><strong>Evidence</strong><span>console errors, failed requests, the shape of saved data. Redacted, never values or cookies.</span></li>
+          <li><strong>Diagnose</strong><span>the backend investigates with a knowledge base and an LLM.</span></li>
+          <li><strong>Approve</strong><span>the user sees the cause and one fix from a closed list.</span></li>
+          <li><strong>Fix</strong><span>only the approved action runs, only on that page.</span></li>
+          <li><strong>Verify</strong><span>the page is re-checked; "fixed" only if the errors are gone. Otherwise a ticket.</span></li>
+        </ol>
+      </section>
+    </aside>
+  </div>
+</body>
+</html>

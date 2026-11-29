@@ -22,7 +22,7 @@ from operon_backend.events import sse_stream
 from operon_backend.evidence import EvidenceRejected
 from operon_backend.investigation import run_cycle
 from operon_backend.knowledge import ensure_knowledge_base
-from operon_backend import keys_admin
+from operon_backend import embed, keys_admin
 from operon_backend.llm import LLMError, diagnose
 from operon_backend.logging_config import RequestLogMiddleware, configure_logging
 from operon_backend.policy import evaluate
@@ -153,6 +153,7 @@ def api_docs_urls(environment: str) -> dict[str, str | None]:
 
 app = FastAPI(title="Operon Backend", lifespan=lifespan, **api_docs_urls(settings.environment))
 keys_admin.register(app)
+embed.register(app)
 
 def configure_cors(target: FastAPI, origins: list[str]) -> None:
     """CORS applies to page JavaScript only. The extension is not subject to it
@@ -221,6 +222,8 @@ class BodySizeLimitMiddleware:
 configure_cors(app, settings.cors_origins)
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
 app.add_middleware(RequestLogMiddleware)
+# Outermost: answers CORS for the one-line embed from any website (see embed.py).
+app.add_middleware(embed.EmbedCorsMiddleware)
 
 
 @app.exception_handler(StaleDataError)

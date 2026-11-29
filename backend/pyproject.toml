@@ -21,7 +21,7 @@ dev = ["pytest", "pytest-asyncio", "ruff"]
 include = ["operon_backend*"]
 
 [tool.setuptools.package-data]
-operon_backend = ["dashboard/*"]
+operon_backend = ["dashboard/*", "embed/*", "get_started/*"]
 
 [tool.ruff]
 line-length = 100

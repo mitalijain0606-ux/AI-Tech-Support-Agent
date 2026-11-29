@@ -7,6 +7,8 @@
 | Operon backend | https://operon-backend-lgpa.onrender.com (`/health`, `/dashboard`) |
 | NexaDesk demo app | https://nexadesk-vqhw.onrender.com (presenter console at `/demo`) |
 | NexaDesk reports API | https://nexadesk-reports.onrender.com |
+| Get started (one-line install) | https://operon-backend-lgpa.onrender.com/get-started |
+| Brightcart (broken store for the live install) | https://brightcart-demo-store.onrender.com |
 
 Checked live: `/health` and anonymous `/ready` answer ok, API docs are hidden, unauthenticated
 requests get 401, CORS allows only NexaDesk, scenario 6's reports request has no CORS header.
@@ -120,6 +122,27 @@ reports API, needed for scenario 6). Both are stateless Node services on the fre
    `cd extension && OPERON_TARGET_ORIGIN=https://<nexadesk host> OPERON_BACKEND_URL=https://<backend host> npm run build -- nexadesk`,
    then load `extension/dist/nexadesk/` unpacked and paste a user key (not the demo key) into the popup.
 5. Open `https://<nexadesk host>/demo` for the presenter console.
+
+## The one-line embed and Brightcart
+
+The backend serves the embed script at `/embed/operon.js` and the install page at `/get-started`
+(no new service, nothing to configure). Site keys from that page belong to the `playground`
+tenant and work from any website; other tenants' keys still only work from `CORS_ALLOW_ORIGINS`.
+Settings (all optional): `EMBED_ANY_ORIGIN_TENANTS` (default `playground`),
+`PUBLIC_SITE_KEYS_ENABLED` (`true`), `PUBLIC_SITE_KEY_TTL_HOURS` (`24`),
+`PUBLIC_SITE_KEYS_PER_IP_PER_MINUTE` (`3`), `PUBLIC_SITE_KEYS_PER_HOUR` (`120`),
+`DEMO_SITE_URL` (the Brightcart link on Get started), `EXTENSION_DOWNLOAD_URL`.
+
+**Brightcart** (`demo-store/`) is its own Render service, `brightcart-demo-store` in the blueprint.
+It needs no environment values. If the blueprint does not create it on sync, create it by hand:
+Render → **New → Web Service** → this repository → Name `brightcart-demo-store`, Region Singapore,
+Runtime **Node**, Build command `node --version`, Start command `node demo-store/server.mjs`,
+Health check path `/health`, Instance type **Free** → **Create Web Service**. If Render gives it a
+different URL, set `DEMO_SITE_URL` on `operon-backend` to that URL.
+
+The downloadable extension is published as the `extension-latest` GitHub release by
+`.github/workflows/release-extension.yml` (built with `npm run build -- hosted`: the hosted backend,
+any `*.onrender.com` demo site).
 
 ## Verified vs. not verified
 
