@@ -101,9 +101,13 @@ const manifestTemplate = readFileSync(path.join(root, "manifest.template.json"),
 // host_permissions is what lets the service worker reach it without the
 // backend enabling CORS for the whole web.
 const backendMatch = `${new URL(backendUrl).origin}/*`;
+// "match" is one match pattern or a list of them (e.g. every hosted demo site).
+const targetMatches = Array.isArray(targetConfig.match) ? targetConfig.match : [targetConfig.match];
 writeFileSync(
   path.join(outDir, "manifest.json"),
-  manifestTemplate.replaceAll("__TARGET_MATCH__", targetConfig.match).replaceAll("__BACKEND_MATCH__", backendMatch),
+  manifestTemplate
+    .replaceAll('"__TARGET_MATCH__"', targetMatches.map((m) => JSON.stringify(m)).join(", "))
+    .replaceAll("__BACKEND_MATCH__", backendMatch),
 );
 
 console.log(`Built ${path.relative(root, outDir) || outDir}/ for ${targetConfig.domain} (backend: ${backendUrl})`);

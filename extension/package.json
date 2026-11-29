@@ -18,7 +18,8 @@
     "e2e:github-escalation": "node e2e/github-escalation.mjs",
     "e2e:reproduce": "node e2e/reproduce.mjs",
     "e2e:journey": "node e2e/journey.mjs",
-    "e2e:completion": "node e2e/completion.mjs"
+    "e2e:completion": "node e2e/completion.mjs",
+    "e2e:embed": "node e2e/embed-install.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

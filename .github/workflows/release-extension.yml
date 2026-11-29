@@ -1,0 +1,54 @@
+name: Release the Chrome extension
+
+# Builds the extension for the hosted demo (backend: operon-backend on Render; works on every
+# *.onrender.com demo site) and publishes it as the "extension-latest" GitHub release, so the
+# zip is always at:
+#   https://github.com/<owner>/<repo>/releases/latest/download/operon-extension.zip
+on:
+  push:
+    branches: [main]
+    paths: ["extension/**", ".github/workflows/release-extension.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-extension
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+        working-directory: extension
+      - name: Unit tests
+        run: npm test
+        working-directory: extension
+      - name: Build (hosted target)
+        run: npm run build -- hosted
+        working-directory: extension
+      - name: Package
+        run: |
+          rm -rf operon-extension && cp -r extension/dist/hosted operon-extension
+          zip -r operon-extension.zip operon-extension
+          sha256sum operon-extension.zip | tee operon-extension.zip.sha256
+      - name: Publish the extension-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete extension-latest --yes --cleanup-tag || true
+          gh release create extension-latest operon-extension.zip operon-extension.zip.sha256 \
+            --target "$GITHUB_SHA" --latest \
+            --title "Operon Chrome extension (latest)" \
+            --notes "Built from ${GITHUB_SHA::7} for the hosted demo (backend https://operon-backend-lgpa.onrender.com, any *.onrender.com demo site).
+
+          Install: unzip, open chrome://extensions, turn on Developer mode, Load unpacked, pick the operon-extension folder. Then open the Operon popup, Backend access, and paste a site key from https://operon-backend-lgpa.onrender.com/get-started"

@@ -155,6 +155,9 @@ async def current_principal(request: Request, db: DBSession = Depends(get_db)) -
         if not allowed:
             raise HTTPException(status_code=429, detail="Too many failed authentication attempts", headers={"Retry-After": str(retry_after)})
         raise _unauthorized()
+    from operon_backend.embed import check_origin  # local import: embed imports auth
+
+    check_origin(request, principal)
     request.state.principal = principal
     return principal
 
