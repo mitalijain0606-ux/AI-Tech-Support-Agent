@@ -15,7 +15,7 @@ the same agent runs as a **Chrome extension**.
 | What | Link |
 |---|---|
 | **Get started** — create a site key and copy the one-line install | https://operon-backend-lgpa.onrender.com/get-started |
-| **Brightcart** — a separate, broken online store to install Operon on, live | https://brightcart-demo-store.onrender.com |
+| **Brightcart** — a separate, broken online store to install Operon on, live | https://brightcart-store.onrender.com |
 | **NexaDesk** — a SaaS demo app with 8 reproducible bugs and Operon built in | https://nexadesk-vqhw.onrender.com (presenter console: [`/demo`](https://nexadesk-vqhw.onrender.com/demo)) |
 | **Support console** — the tickets Operon escalated to humans | https://operon-backend-lgpa.onrender.com/dashboard |
 | **Chrome extension** — download the zip | [operon-extension.zip](https://github.com/mitalijain0606-ux/AI-Tech-Support-Agent/releases/latest/download/operon-extension.zip) |
@@ -77,13 +77,13 @@ on every change to `extension/`.
 
 ## The 2-minute demo: a live install on a site Operon has never seen
 
-1. Open [Brightcart](https://brightcart-demo-store.onrender.com). The cart is broken: *"We couldn't
+1. Open [Brightcart](https://brightcart-store.onrender.com). The cart is broken: *"We couldn't
    load your cart. Checkout is unavailable."* There is no Operon on the page.
 2. Open [Get started](https://operon-backend-lgpa.onrender.com/get-started) → **Create my site key**
    → **Copy** the line. Step 3 on that page says *Listening…*
 3. In Brightcart open **Store settings → Custom code**, paste the line, **Save and publish**.
    The **Need help?** button appears, and Get started turns green: *"Operon is live on
-   brightcart-demo-store.onrender.com"*.
+   brightcart-store.onrender.com"*.
 4. **Need help?** → *"My cart won't load"* → **Start investigation**. Operon finds that the saved
    value `brightcart_cart` is corrupted JSON, shows its confidence and the evidence, and proposes
    removing just that one value.

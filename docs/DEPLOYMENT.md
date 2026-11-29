@@ -8,7 +8,7 @@
 | NexaDesk demo app | https://nexadesk-vqhw.onrender.com (presenter console at `/demo`) |
 | NexaDesk reports API | https://nexadesk-reports.onrender.com |
 | Get started (one-line install) | https://operon-backend-lgpa.onrender.com/get-started |
-| Brightcart (broken store for the live install) | https://brightcart-demo-store.onrender.com |
+| Brightcart (broken store for the live install) | https://brightcart-store.onrender.com |
 
 Checked live: `/health` and anonymous `/ready` answer ok, API docs are hidden, unauthenticated
 requests get 401, CORS allows only NexaDesk, scenario 6's reports request has no CORS header.
@@ -133,9 +133,9 @@ Settings (all optional): `EMBED_ANY_ORIGIN_TENANTS` (default `playground`),
 `PUBLIC_SITE_KEYS_PER_IP_PER_MINUTE` (`3`), `PUBLIC_SITE_KEYS_PER_HOUR` (`120`),
 `DEMO_SITE_URL` (the Brightcart link on Get started), `EXTENSION_DOWNLOAD_URL`.
 
-**Brightcart** (`demo-store/`) is its own Render service, `brightcart-demo-store` in the blueprint.
+**Brightcart** (`demo-store/`) is its own Render service, `brightcart-store` in the blueprint.
 It needs no environment values. If the blueprint does not create it on sync, create it by hand:
-Render → **New → Web Service** → this repository → Name `brightcart-demo-store`, Region Singapore,
+Render → **New → Web Service** → this repository → Name `brightcart-store`, Region Singapore,
 Runtime **Node**, Build command `node --version`, Start command `node demo-store/server.mjs`,
 Health check path `/health`, Instance type **Free** → **Create Web Service**. If Render gives it a
 different URL, set `DEMO_SITE_URL` on `operon-backend` to that URL.
