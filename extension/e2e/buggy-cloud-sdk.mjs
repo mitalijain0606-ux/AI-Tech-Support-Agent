@@ -213,15 +213,17 @@ if (!useGroq) {
 // ---- failure paths --------------------------------------------------------------------------------------
 console.log("\n== failure paths");
 {
-  const noAuth = await startBuggyCloud({ operon: { backendUrl: backend.url, token: "opk_forged-token-value" } });
+  // A valid key of an ordinary tenant (not an embed/site-key tenant), used from a page on another origin.
+  const noAuth = await startBuggyCloud({ operon: { backendUrl: backend.url, token: backend.tokens.user } });
   const reallyDown = await startBuggyCloud({ operon: { backendUrl: "http://localhost:9", token: backend.tokens.user } });
-  // CORS is only allowed for `app`, so the other origins also exercise "blocked by CORS" being reported clearly.
+  // Only `app` is in CORS_ALLOW_ORIGINS. The session API answers other websites (for site keys), but
+  // the backend refuses this tenant's key there (403), and the SDK reports it as forbidden.
   const ctx = await fresh();
   const forged = await open(ctx, 2, noAuth.url).catch((e) => e);
-  check("failure: a page served from an origin the backend does not allow reports a network/CORS error, not success", !(forged instanceof Error) && (await (async () => {
+  check("failure: an ordinary tenant's key used from a website the backend does not allow is refused (forbidden), not success", !(forged instanceof Error) && (await (async () => {
     await forged.click("#operon-diagnose");
     await settle(forged, "error");
-    return /network_error/.test(await forged.locator("#operon-panel").getAttribute("data-state"));
+    return (await forged.locator("#operon-panel").getAttribute("data-state")) === "error:forbidden";
   })()));
   await ctx.close();
 
