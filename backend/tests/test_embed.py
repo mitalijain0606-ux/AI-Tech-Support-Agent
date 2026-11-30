@@ -39,6 +39,8 @@ def test_the_embed_script_and_the_get_started_page_are_served():
     assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
     assert client.get("/get-started/get-started.js").status_code == 200
     assert client.get("/get-started/../main.py").status_code == 404
+    home = client.get("/", follow_redirects=False)
+    assert home.status_code == 307 and home.headers["location"] == "/get-started"
     info = client.get("/api/public/info").json()
     assert info["site_keys"] is True and info["demo_site_url"].startswith("https://")
 
