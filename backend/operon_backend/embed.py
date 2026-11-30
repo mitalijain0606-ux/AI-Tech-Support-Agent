@@ -26,7 +26,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session as DBSession
 
@@ -185,6 +185,11 @@ def register(app: FastAPI) -> None:
         if not EMBED_FILE.exists():
             raise HTTPException(status_code=404, detail="Embed bundle not built")
         return FileResponse(EMBED_FILE, media_type="text/javascript", headers=EMBED_HEADERS)
+
+    @app.get("/", include_in_schema=False)
+    async def home():
+        # The site's front door is the Get started page (it doubles as the product landing page).
+        return RedirectResponse("/get-started", status_code=307)
 
     @app.get("/get-started", include_in_schema=False)
     @app.get("/get-started/{name}", include_in_schema=False)
