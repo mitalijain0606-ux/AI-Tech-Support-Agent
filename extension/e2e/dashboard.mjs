@@ -63,7 +63,28 @@ try {
   const stored = await page.evaluate(() => JSON.stringify({ l: { ...localStorage }, s: { ...sessionStorage }, c: document.cookie, u: location.href }));
   check("the key is in neither storage, cookies nor the URL", !stored.includes(backend.tokens.admin) && !stored.includes("opk_"), stored);
   check("no CSP violation was needed to stay safe", violations.length === 0, violations.join(" | "));
-  check("the dashboard is read-only (no form, no write control)", (await page.locator("form, textarea, #detail button").count()) === 0);
+  check("the dashboard has no form or free-text area", (await page.locator("form, textarea").count()) === 0);
+
+  // Triage: the admin acknowledges, prioritises and assigns; each change is stored by the backend.
+  check("the admin sees the triage controls", (await page.locator("#triage-ack").count()) === 1 && (await page.locator("#triage-readonly").count()) === 0);
+  await page.click("#triage-ack");
+  await page.locator("#triage-ack").waitFor({ state: "detached" });
+  await page.selectOption("#triage-priority", "urgent");
+  await page.waitForFunction(() => document.querySelector("#triage-message")?.textContent === "Priority set to urgent.");
+  await page.fill("#triage-assignee", "Priya");
+  await page.click("#triage-assign");
+  await page.waitForFunction(() => document.querySelector("#triage-message")?.textContent === "Assigned to Priya.");
+  const stored2 = await backend.api("GET", `/api/tickets/${ticketId}`, undefined, backend.tokens.admin);
+  check("acknowledge, priority and assignee are saved by the backend", stored2.body?.status === "acknowledged" && stored2.body?.priority === "urgent" && stored2.body?.assigned_to === "Priya", JSON.stringify(stored2.body).slice(0, 200));
+  check("the open count drops after acknowledging", (await page.textContent("#stat-open")) === "0");
+
+  // A user key (not admin, not a sandbox site key) may look but not change anything.
+  check("with the default Open filter, the acknowledged ticket leaves the list", (await page.locator("#tickets tr").count()) === 0);
+  await load(backend.tokens.user);
+  await page.selectOption("#status-filter", "");
+  await page.locator("#tickets tr").first().click();
+  await page.locator("#detail h2").first().waitFor();
+  check("a user key sees the ticket as view-only, with no buttons", (await page.locator("#triage-readonly").count()) === 1 && (await page.locator("#detail button").count()) === 0);
 } catch (err) {
   check("dashboard test completed without exception", false, err.message.split("\n")[0]);
 }

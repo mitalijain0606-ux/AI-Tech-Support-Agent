@@ -540,9 +540,11 @@ POST /api/sessions/{id}/verify          provider reports an observation; the bac
 GET  /api/sessions/{id}/events          Server-Sent Events: every stage start/finish and
                                         activity entry, replayed then live
 GET  /api/tickets[/{id}]                escalation tickets visible to the caller (admin:
-                                        the tenant's; user: their own); read-only
+                                        the tenant's; user: their own); support
                                         dashboard at /dashboard
 POST /api/tickets/{id}/status           admin triage: open → acknowledged → closed
+PATCH /api/tickets/{id}                 triage: status, priority, assignee, note (admin;
+                                        in the embed sandbox, the site key that opened it)
 ```
 
 Every session endpoint resolves a principal (API key → tenant, subject, role)

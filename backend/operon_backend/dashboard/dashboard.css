@@ -103,3 +103,14 @@ td:last-child { min-width: 180px; }
 @keyframes d-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes d-grow { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .chart, .stack span, .track .fill, .stat, .card { animation: none !important; } }
+
+.triage { display: flex; flex-direction: column; gap: 12px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+.triage-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.triage-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.triage-row .grow { flex: 1 1 200px; }
+.triage-inline { display: flex; gap: 8px; }
+.triage-inline input { flex: 1; min-width: 0; }
+.triage-note { margin: 0 0 14px; }
+#triage-message { margin: 0; font-size: 13px; }
+.prio { font-size: 12px; font-weight: 700; text-transform: capitalize; color: var(--muted); }
+.prio.high { color: var(--warn); } .prio.urgent { color: var(--bad); }

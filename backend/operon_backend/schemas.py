@@ -312,6 +312,16 @@ class TicketStatusRequest(BaseModel):
     note: str | None = Field(default=None, max_length=500)
 
 
+class TicketUpdateRequest(BaseModel):
+    """A support agent's triage of an escalation ticket: any of status, priority and
+    assignee (an empty string clears the assignee), with an optional note."""
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["open", "acknowledged", "closed"] | None = None
+    priority: Literal["low", "medium", "high", "urgent"] | None = None
+    assigned_to: str | None = Field(default=None, max_length=64)
+    note: str | None = Field(default=None, max_length=500)
+
+
 class ActionResultRequest(BaseModel):
     action_id: str
     succeeded: bool

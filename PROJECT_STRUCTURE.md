@@ -51,7 +51,7 @@ operon/
 │   │   ├── budget.py             evidence budgeting before the prompt: filter, dedupe, truncate, prune, redact, token cap
 │   │   ├── loop_driver.py        hard limits, hypothesis model, escalate() (opens the ticket)
 │   │   ├── tickets.py            escalation tickets: redacted report, visibility, admin triage
-│   │   ├── dashboard/            read-only support dashboard (static HTML/JS/CSS, strict CSP)
+│   │   ├── dashboard/            support dashboard: browse + triage tickets (static HTML/JS/CSS, strict CSP)
 │   │   ├── llm.py                Groq client + grounding validation + regeneration; offline rule_based engine
 │   │   ├── staged.py             LLM_PIPELINE=staged: classify / plan prompts and parsing
 │   │   ├── planning.py           grounded diagnosis → structured remediation plan + verification plan

@@ -16,6 +16,7 @@ UngroundedDiagnosis so the caller can fail safe.
 """
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -133,6 +134,31 @@ RULES:
 }
 """
 
+def _fingerprint(*texts: str) -> str:
+    return hashlib.sha256("\n\u241e\n".join(texts).encode()).hexdigest()[:12]
+
+
+# The version of the instructions a diagnosis was made with: a fingerprint of the exact
+# prompt text, so any edit to a prompt changes it without anyone having to remember to.
+PROMPT_VERSION = f"combined-{_fingerprint(SYSTEM_PROMPT)}"
+
+
+def staged_prompt_version() -> str:
+    from operon_backend import staged
+
+    return f"staged-{_fingerprint(staged.CLASSIFY_PROMPT, SYSTEM_PROMPT + staged.STAGED_DIAGNOSE_NOTE, staged.plan_prompt(SYSTEM_PROMPT))}"
+
+
+def current_engine_identity() -> dict[str, str | None]:
+    """What would make a diagnosis right now: {engine, model, prompt_version}. Recorded with
+    every diagnosis (and every rejected answer) so a result can be traced to the model and
+    the prompt that produced it."""
+    if not settings.groq_api_key or not settings.groq_api_key.strip():
+        return {"engine": "rule_based", "model": None, "prompt_version": None}
+    version = staged_prompt_version() if settings.llm_pipeline == "staged" else PROMPT_VERSION
+    return {"engine": "groq", "model": settings.groq_model, "prompt_version": version}
+
+
 DEFAULT_INFORMATION_REQUEST = InformationRequest(
     collectors=["console", "network", "storage", "page"],
     reason="No anomaly that explains the problem was observed yet. Reproduce the problem in this tab "
@@ -166,6 +192,8 @@ class DiagnosisRun:
     rejected: list[list[str]] = field(default_factory=list)  # grounding problems per rejected answer
     pipeline: str = "combined"  # "combined" | "staged" (see staged.py)
     stages: dict[str, Any] = field(default_factory=dict)  # per-stage outputs, for the activity log and eval.py
+    model: str | None = None  # the model that answered (None for the rule-based engine)
+    prompt_version: str | None = None  # fingerprint of the prompt(s) used (see PROMPT_VERSION)
 
 
 # ---- Grounding validation ---------------------------------------------------------
@@ -567,6 +595,8 @@ async def run_diagnosis(
                     llm_calls=calls,
                     engine="groq",
                     rejected=rejected,
+                    model=settings.groq_model,
+                    prompt_version=PROMPT_VERSION,
                 )
         rejected.append(problems)
         messages = [
@@ -663,7 +693,8 @@ async def _run_staged(
     if diagnosis.information_request is not None or diagnosis.category in ("insufficient_evidence", "unknown"):
         stages["plan"] = {"skipped": True, "proposed_action": None}
         return DiagnosisRun(diagnosis=diagnosis.model_copy(update={"engine": "groq"}), llm_calls=calls, engine="groq",
-                            rejected=rejected, pipeline="staged", stages=stages)
+                            rejected=rejected, pipeline="staged", stages=stages,
+                            model=settings.groq_model, prompt_version=staged_prompt_version())
     messages = [
         {"role": "system", "content": staged.plan_prompt(SYSTEM_PROMPT)},
         {"role": "user", "content": staged.plan_input(diagnosis, bundle, available_actions, history)},
@@ -680,7 +711,8 @@ async def _run_staged(
             if not problems:
                 stages["plan"] = {"skipped": False, "proposed_action": action.model_dump() if action else None}
                 return DiagnosisRun(diagnosis=merged.model_copy(update={"engine": "groq"}), llm_calls=calls, engine="groq",
-                                    rejected=rejected, pipeline="staged", stages=stages)
+                                    rejected=rejected, pipeline="staged", stages=stages,
+                                    model=settings.groq_model, prompt_version=staged_prompt_version())
         rejected.append(problems)
         messages = [*messages, {"role": "assistant", "content": raw}, _rejection_note(problems, "plan")]
     raise UngroundedDiagnosis(rejected[-1], llm_calls=calls)

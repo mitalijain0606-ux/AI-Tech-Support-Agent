@@ -211,7 +211,7 @@ contains everything collected.
   separately. A failing request in the evidence that the diagnosis does not explain
   is listed the same way.
 - **Escalation tickets and a support dashboard.** A structured, redacted report
-  for a human, with a read-only dashboard and a local reproduction tool.
+  for a human, with a support dashboard for triage and a local reproduction tool.
 - **Two ways in.** A Chrome extension for any configured site, and an SDK with a
   support widget for apps you control (including session recovery after a page
   reload).
@@ -413,7 +413,7 @@ npm run e2e:wire                        # fake secrets typed into the popup neve
 npm run e2e:journey                     # the hackathon demo journey through the SDK widget AND the extension
 npm run e2e:completion                  # multi-issue complaints, session expiry, admin key API (real browser)
 npm run e2e:screens                     # NexaDesk's screens under every seeded scenario
-npm run e2e:dashboard                   # escalation tickets in the read-only support dashboard (XSS, isolation)
+npm run e2e:dashboard                   # escalation tickets in the support dashboard (XSS, isolation, triage)
 npm run e2e:reproduce                   # sandbox reproduction of escalated tickets
 npm run e2e:github-escalation           # real 404 / 401 from github.com escalate with a ticket
 cd ../sdk && npm test                   # SDK unit tests
@@ -433,10 +433,16 @@ result and the timeline.
 
 - API: `GET /api/tickets`, `GET /api/tickets/{id}` (an admin key sees its
   tenant's tickets, a user key its own), `POST /api/tickets/{id}/status`
-  (admin only: `open` / `acknowledged` / `closed`).
+  (admin only: `open` / `acknowledged` / `closed`), and `PATCH /api/tickets/{id}`
+  (triage: any of `status`, `priority` low/medium/high/urgent, `assigned_to`, `note`;
+  allowed for an admin, and in the public embed sandbox for the site key that opened
+  the ticket; every change is kept in the ticket's history).
 - Dashboard: open `http://localhost:8000/dashboard`, paste an admin key (kept in
-  the tab's memory only) and browse tickets. It is read-only and renders every
-  value as text under a strict Content-Security-Policy.
+  the tab's memory only) and browse tickets. An agent can acknowledge, close or
+  reopen a ticket, set its priority and assign it; other keys see it view-only.
+  Every value is rendered as text under a strict Content-Security-Policy.
+- Each diagnosis records the AI model and a prompt version (a short hash of the
+  prompt text, e.g. `combined-1a2b3c4d5e6f`), shown in the ticket report.
 - Reproduction (local only): `OPERON_API_KEY=<admin key> node
   scripts/reproduce-ticket.mjs --ticket tkt_… --allow-host 127.0.0.1` replays the ticket's page in a
   disposable headless Chromium and reports whether the failure reproduces

@@ -20,6 +20,7 @@ ticket of their tenant, a user their own. Only an admin may change a ticket's
 status. A ticket of another tenant does not exist for the caller (404).
 """
 
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -27,11 +28,14 @@ from typing import Any
 from sqlalchemy.orm import Session as DBSession
 
 from operon_backend.auth import Principal
+from operon_backend.config import settings
 from operon_backend.db_models import SessionRecord, Ticket
 from operon_backend.tripwire import redact_free_text
 
 REPORT_VERSION = 1
 TICKET_STATUSES = ("open", "acknowledged", "closed")
+TICKET_PRIORITIES = ("low", "medium", "high", "urgent")
+_ASSIGNEE_RE = re.compile(r"^[A-Za-z0-9 ._@:'-]{1,64}$")
 
 # Bounds, so one runaway session cannot produce a multi-megabyte ticket.
 MAX_REPORT_EVIDENCE_BUNDLES = 10
@@ -105,6 +109,8 @@ def build_report(session: SessionRecord) -> dict[str, Any]:
             "root_cause": (latest or {}).get("root_cause"),
             "category": (latest or {}).get("category"),
             "engine": (latest or {}).get("engine"),
+            "model": (latest or {}).get("model"),
+            "prompt_version": (latest or {}).get("prompt_version"),
             "investigation_cycles": session.investigation_cycle or 0,
             "evidence_bundles": len(session.collected_evidence or []),
             "llm_calls": session.llm_call_count or 0,
@@ -191,7 +197,77 @@ def get_visible_ticket(db: DBSession, principal: Principal, ticket_id: str) -> T
     return ticket
 
 
+def can_triage(ticket: Ticket, principal: Principal) -> bool:
+    """Who may change a ticket's status, priority or assignee: an admin of its tenant;
+    and, in a public sandbox tenant (the Get started site keys, EMBED_ANY_ORIGIN_TENANTS),
+    the key whose site opened it, because that key is the site owner's only key there.
+    Viewers never. A principal that can't see the ticket never gets this far (404)."""
+    if ticket.tenant_id != principal.tenant_id:
+        return False
+    if principal.role == "admin":
+        return True
+    return (
+        principal.role == "user"
+        and principal.tenant_id in settings.embed_tenants
+        and ticket.created_by is not None
+        and ticket.created_by == principal.subject
+    )
+
+
+def update_ticket(
+    db: DBSession,
+    ticket: Ticket,
+    principal: Principal,
+    *,
+    status: str | None = None,
+    priority: str | None = None,
+    assigned_to: str | None = None,
+    note: str | None = None,
+) -> Ticket:
+    """Applies a triage change and records every changed field in the history.
+    Raises PermissionError (not allowed) or ValueError (invalid value, or nothing to change)."""
+    if not can_triage(ticket, principal):
+        raise PermissionError("Only an admin (or, in the public sandbox, the site key that opened it) may change this ticket.")
+    if status is not None and status not in TICKET_STATUSES:
+        raise ValueError(f"status must be one of {TICKET_STATUSES}")
+    if priority is not None and priority not in TICKET_PRIORITIES:
+        raise ValueError(f"priority must be one of {TICKET_PRIORITIES}")
+    assignee: str | None = None
+    if assigned_to is not None:
+        assignee = assigned_to.strip()
+        if assignee and not _ASSIGNEE_RE.match(assignee):
+            raise ValueError("assigned_to may only contain letters, digits, spaces and . _ @ : ' -")
+        if assignee and redact_free_text(assignee)[1]:
+            raise ValueError("assigned_to looks like a credential")
+    changes: list[tuple[str, Any, Any]] = []
+    if status is not None and status != ticket.status:
+        changes.append(("status", ticket.status, status))
+    if priority is not None and priority != (ticket.priority or "medium"):
+        changes.append(("priority", ticket.priority or "medium", priority))
+    if assigned_to is not None and (assignee or None) != ticket.assigned_to:
+        changes.append(("assigned_to", ticket.assigned_to, assignee or None))
+    clean_note = redact_free_text(note or "")[0][:500] or None
+    if not changes and not clean_note:
+        raise ValueError("nothing to change")
+    now = datetime.now(UTC)
+    history = list(ticket.status_history or [])
+    for field, before, after in changes or [("note", None, None)]:
+        entry = {"from": before, "to": after, "by": principal.subject, "note": clean_note, "at": now.isoformat()}
+        if field != "status":
+            entry = {"field": field, **entry}
+        history.append(entry)
+        clean_note = None  # the note is recorded once, on the first change
+    for field, _before, after in changes:
+        setattr(ticket, field, after)
+    ticket.status_history = history
+    ticket.updated_at = now
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+
 def set_status(db: DBSession, ticket: Ticket, status: str, principal: Principal, note: str | None = None) -> Ticket:
+    """Admin-only status change (the original triage API, kept as it was)."""
     if status not in TICKET_STATUSES:
         raise ValueError(f"status must be one of {TICKET_STATUSES}")
     if principal.role != "admin":
@@ -220,6 +296,8 @@ def summary(ticket: Ticket) -> dict[str, Any]:
         "ticket_id": ticket.id,
         "session_id": ticket.session_id,
         "status": ticket.status,
+        "priority": ticket.priority or "medium",
+        "assigned_to": ticket.assigned_to,
         "resolution_state": ticket.resolution_state,
         "reason": ticket.reason,
         "category": ticket.category,

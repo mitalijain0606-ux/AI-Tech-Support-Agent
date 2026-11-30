@@ -1,4 +1,9 @@
-// Operon support dashboard — read-only view of escalation tickets.
+// Operon support dashboard — escalation tickets and their triage.
+//
+// Viewing is open to any key that can see a ticket. Triage (acknowledge, close, reopen,
+// priority, assignee, note) is offered only when the backend says this key may do it
+// (`can_triage`) and goes through PATCH /api/tickets/{id}; the backend checks it again.
+// Nothing here can reach a customer's browser.
 //
 // Security model: the page is static; ticket data comes from the API with the
 // viewer's own key, which lives only in this tab's memory (never storage, never
@@ -37,18 +42,89 @@
     node.className = bad ? "bad" : "muted";
   }
 
-  async function api(path) {
+  async function api(path, method, body) {
     const headers = { Accept: "application/json" };
     if (apiKey) headers.Authorization = "Bearer " + apiKey;
-    const response = await fetch(path, { headers, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" });
+    const init = { method: method || "GET", headers, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer" };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
+    }
+    const response = await fetch(path, init);
     if (!response.ok) {
+      let detail = "";
+      try { detail = String((await response.json()).detail || ""); } catch (_) { /* not JSON */ }
       const reason = response.status === 401 ? "the API key was not accepted"
+        : response.status === 403 ? "this key may not change this ticket"
         : response.status === 404 ? "not found (or not visible to this key)"
+        : response.status === 422 && detail && detail.length < 200 ? detail
         : response.status === 429 ? "rate limited, try again shortly"
         : "request failed (" + response.status + ")";
       throw new Error(reason);
     }
     return response.json();
+  }
+
+  const PRIORITIES = ["low", "medium", "high", "urgent"];
+
+  // Triage controls, shown only when the backend says this key may change the ticket.
+  function triagePanel(ticket) {
+    if (!ticket.can_triage) {
+      return el("p", { class: "muted triage-note", id: "triage-readonly" },
+        "View only: this key can't change tickets. An admin key can (and, in the public sandbox, the site key that opened the ticket).");
+    }
+    const note = el("input", { id: "triage-note", type: "text", maxlength: "500", placeholder: "Note for the history (optional)", autocomplete: "off" });
+    const status = el("p", { class: "muted", id: "triage-message", role: "status" });
+    async function change(fields, label) {
+      const payload = Object.assign({}, fields);
+      if (note.value.trim()) payload.note = note.value.trim();
+      try {
+        status.textContent = "Saving…";
+        const updated = await api("/api/tickets/" + encodeURIComponent(ticket.ticket_id), "PATCH", payload);
+        const row = allTickets.find((t) => t.ticket_id === updated.ticket_id);
+        if (row) Object.assign(row, { status: updated.status, priority: updated.priority, assigned_to: updated.assigned_to });
+        showStats();
+        showRows();
+        renderDetail(updated);
+        $("triage-message").textContent = label;
+      } catch (error) {
+        status.textContent = "Could not save: " + error.message;
+        status.className = "bad";
+      }
+    }
+    const buttons = el("div", { class: "triage-actions" });
+    if (ticket.status === "open") {
+      const ack = el("button", { type: "button", id: "triage-ack", class: "primary" }, "Acknowledge");
+      ack.addEventListener("click", () => change({ status: "acknowledged" }, "Acknowledged."));
+      buttons.append(ack);
+    }
+    if (ticket.status !== "closed") {
+      const close = el("button", { type: "button", id: "triage-close" }, "Close ticket");
+      close.addEventListener("click", () => change({ status: "closed" }, "Ticket closed."));
+      buttons.append(close);
+    } else {
+      const reopen = el("button", { type: "button", id: "triage-reopen" }, "Reopen");
+      reopen.addEventListener("click", () => change({ status: "open" }, "Ticket reopened."));
+      buttons.append(reopen);
+    }
+    const priority = el("select", { id: "triage-priority" });
+    for (const p of PRIORITIES) {
+      const option = el("option", { value: p }, p.charAt(0).toUpperCase() + p.slice(1));
+      if (p === (ticket.priority || "medium")) option.selected = true;
+      priority.append(option);
+    }
+    priority.addEventListener("change", () => change({ priority: priority.value }, "Priority set to " + priority.value + "."));
+    const assignee = el("input", { id: "triage-assignee", type: "text", maxlength: "64", placeholder: "Name of the agent", autocomplete: "off" });
+    assignee.value = ticket.assigned_to || "";
+    const assign = el("button", { type: "button", id: "triage-assign" }, "Assign");
+    assign.addEventListener("click", () => change({ assigned_to: assignee.value.trim() }, assignee.value.trim() ? "Assigned to " + assignee.value.trim() + "." : "Unassigned."));
+    return el("div", { class: "triage", id: "triage" },
+      buttons,
+      el("div", { class: "triage-row" },
+        el("label", { class: "field" }, "Priority", priority),
+        el("label", { class: "field grow" }, "Assigned to", el("div", { class: "triage-inline" }, assignee, assign))),
+      el("label", { class: "field" }, "Note", note),
+      status);
   }
 
   function dl(pairs) {
@@ -94,8 +170,11 @@
     const node = $("detail");
     node.replaceChildren(
       el("h2", {}, "Ticket " + ticket.ticket_id),
+      triagePanel(ticket),
       dl([
         ["Status", ticket.status],
+        ["Priority", ticket.priority],
+        ["Assigned to", ticket.assigned_to],
         ["Session", ticket.session_id],
         ["Opened", ticket.created_at],
         ["Raised for", ticket.created_by],
@@ -115,12 +194,14 @@
         ["Root cause", summary.root_cause],
         ["Category", summary.category],
         ["Engine", summary.engine],
+        ["Model", summary.model],
+        ["Prompt version", summary.prompt_version],
         ["Confidence", report.confidence],
         ["Cycles", summary.investigation_cycles],
         ["LLM calls", summary.llm_calls],
       ]),
       el("h3", {}, "All diagnoses"),
-      timeline(report.diagnoses, (d) => "#" + text(d.seq) + " [" + text(d.engine || d.outcome) + "] " + text(d.category) + ": " + text(d.root_cause) + " — cites " + text((d.evidence_ids || []).join(", "))),
+      timeline(report.diagnoses, (d) => "#" + text(d.seq) + " [" + text(d.engine || d.outcome) + (d.model ? " · " + d.model : "") + (d.prompt_version ? " · " + d.prompt_version : "") + "] " + text(d.category) + ": " + text(d.root_cause) + " — cites " + text((d.evidence_ids || []).join(", "))),
       el("h3", {}, "Hypotheses"),
       timeline(report.hypotheses, (h) => text(h.status) + " (" + text(h.confidence) + "): " + text(h.description)),
       el("h2", {}, "Actions"),
@@ -137,7 +218,7 @@
       el("h2", {}, "Activity timeline"),
       timeline(report.activity, (a) => text(a.at) + " · " + text(a.kind) + " · " + text(a.summary)),
       el("h2", {}, "Triage history"),
-      timeline(ticket.status_history, (s) => text(s.at) + " " + text(s.from) + " → " + text(s.to) + " by " + text(s.by) + (s.note ? " — " + s.note : "")),
+      timeline(ticket.status_history, (s) => text(s.at) + " " + (s.field ? s.field + ": " : "") + (s.field === "note" ? "" : text(s.from) + " → " + text(s.to) + " ") + "by " + text(s.by) + (s.note ? " — " + s.note : "")),
     );
     node.hidden = false;
   }
@@ -164,12 +245,13 @@
     const body = $("tickets");
     const rows = allTickets.filter((t) =>
       (!status || t.status === status) &&
-      (!query || [t.ticket_id, t.reason, t.category, t.user_message, t.resolution_state].some((v) => String(v || "").toLowerCase().includes(query))));
+      (!query || [t.ticket_id, t.reason, t.category, t.user_message, t.resolution_state, t.assigned_to, t.priority].some((v) => String(v || "").toLowerCase().includes(query))));
     body.replaceChildren();
     for (const t of rows) {
       const row = el("tr", { tabindex: "0" },
         el("td", {}, text(t.created_at)),
         el("td", {}, el("span", { class: "badge " + text(t.status) }, text(t.status))),
+        el("td", {}, el("span", { class: "prio " + text(t.priority || "medium") }, text(t.priority || "medium"))),
         el("td", {}, text(t.resolution_state)),
         el("td", {}, text(t.category)),
         el("td", {}, text(t.user_message)));

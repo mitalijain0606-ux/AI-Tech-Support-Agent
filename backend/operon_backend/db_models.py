@@ -149,6 +149,8 @@ class Ticket(Base):
     tenant_id = Column(String, nullable=False, index=True)
     created_by = Column(String, nullable=True)
     status = Column(String, nullable=False, default="open")  # open | acknowledged | closed
+    priority = Column(String, nullable=False, default="medium", server_default="medium")  # low | medium | high | urgent
+    assigned_to = Column(String, nullable=True)  # the support agent handling it (free-form name)
     resolution_state = Column(String, nullable=True)
     reason = Column(String, nullable=True)
     category = Column(String, nullable=True)
