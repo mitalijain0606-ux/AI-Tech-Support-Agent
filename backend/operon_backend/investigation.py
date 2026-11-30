@@ -47,6 +47,7 @@ from operon_backend.llm import (
     DEFAULT_INFORMATION_REQUEST,
     LLMError,
     UngroundedDiagnosis,
+    current_engine_identity,
     run_diagnosis,
 )
 from operon_backend.loop_driver import (
@@ -289,7 +290,7 @@ async def run_cycle(db: DBSession, session: SessionRecord, bundle: EvidenceBundl
         session.diagnoses = [
             *(session.diagnoses or []),
             {"seq": len(session.diagnoses or []) + 1, "cycle": session.investigation_cycle, "outcome": "rejected",
-             "problems": exc.problems, "at": datetime.now(UTC).isoformat()},
+             **current_engine_identity(), "problems": exc.problems, "at": datetime.now(UTC).isoformat()},
         ]
         record_activity(session, "diagnosis_rejected", "; ".join(exc.problems), llm_calls=exc.llm_calls)
         escalate(
@@ -325,6 +326,8 @@ async def run_cycle(db: DBSession, session: SessionRecord, bundle: EvidenceBundl
             "seq": len(session.diagnoses or []) + 1,
             "cycle": session.investigation_cycle,
             "engine": run.engine,
+            "model": run.model,
+            "prompt_version": run.prompt_version,
             "pipeline": run.pipeline,
             "stages": run.stages,
             "llm_calls": run.llm_calls,
@@ -349,6 +352,8 @@ async def run_cycle(db: DBSession, session: SessionRecord, bundle: EvidenceBundl
         knowledge_refs=diagnosis.knowledge_refs,
         confidence=diagnosis.confidence,
         regenerated=bool(run.rejected),
+        model=run.model,
+        prompt_version=run.prompt_version,
     )
 
     # 5. Decision

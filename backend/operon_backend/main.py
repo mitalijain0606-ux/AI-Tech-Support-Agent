@@ -41,6 +41,7 @@ from operon_backend.schemas import (
     SessionPolicyRequest,
     SubmitEvidenceRequest,
     TicketStatusRequest,
+    TicketUpdateRequest,
     VerifyRequest,
 )
 from operon_backend.session_service import (
@@ -590,7 +591,7 @@ async def list_tickets_endpoint(
     if status is not None and status not in ticket_service.TICKET_STATUSES:
         return JSONResponse(status_code=422, content={"detail": f"status must be one of {ticket_service.TICKET_STATUSES}"})
     rows = ticket_service.visible_tickets(db, principal, status=status, limit=limit, offset=offset)
-    return {"tickets": [ticket_service.summary(t) for t in rows]}
+    return {"tickets": [{**ticket_service.summary(t), "can_triage": ticket_service.can_triage(t, principal)} for t in rows]}
 
 
 @app.get("/api/tickets/{ticket_id}")
@@ -598,7 +599,26 @@ async def get_ticket_endpoint(ticket_id: str, db: DBSession = Depends(get_db), p
     ticket = ticket_service.get_visible_ticket(db, principal, ticket_id)
     if ticket is None:
         raise HTTPException(status_code=404, detail="No such ticket")
-    return ticket_service.detail(ticket)
+    return {**ticket_service.detail(ticket), "can_triage": ticket_service.can_triage(ticket, principal)}
+
+
+@app.patch("/api/tickets/{ticket_id}")
+async def ticket_update_endpoint(
+    ticket_id: str, body: TicketUpdateRequest, db: DBSession = Depends(get_db), principal: Principal = Depends(rate_limited())
+):
+    """Triage from the support console: status, priority, assignee, note."""
+    ticket = ticket_service.get_visible_ticket(db, principal, ticket_id)
+    if ticket is None:
+        raise HTTPException(status_code=404, detail="No such ticket")
+    try:
+        ticket = ticket_service.update_ticket(
+            db, ticket, principal, status=body.status, priority=body.priority, assigned_to=body.assigned_to, note=body.note
+        )
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {**ticket_service.detail(ticket), "can_triage": True}
 
 
 @app.post("/api/tickets/{ticket_id}/status")
@@ -615,8 +635,8 @@ async def ticket_status_endpoint(
     return ticket_service.detail(ticket)
 
 
-# ---- Support dashboard (read-only) -----------------------------------------------------------
-# Static files only; every byte of ticket data is fetched with the viewer's own
+# ---- Support dashboard ----------------------------------------------------------------------
+# Static files only (triage goes through PATCH /api/tickets/{id}); every byte of ticket data is fetched with the viewer's own
 # API key and rendered as text (never HTML). The CSP forbids inline script,
 # third-party origins, framing and form submission.
 

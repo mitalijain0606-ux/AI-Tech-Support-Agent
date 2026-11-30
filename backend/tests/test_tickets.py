@@ -202,6 +202,75 @@ def test_only_an_admin_triages_and_it_is_recorded():
     assert client.get("/api/tickets?status=nonsense", headers=admin).status_code == 422
 
 
+def test_an_admin_triages_status_priority_and_assignee_in_one_history():
+    alice = mint("acme4", "alice")
+    admin = mint("acme4", "root", "admin")
+    ticket_id = escalated_session(alice)["escalation_state"]["ticket_id"]
+
+    listed = client.get("/api/tickets", headers=admin).json()["tickets"][0]
+    assert listed["priority"] == "medium" and listed["assigned_to"] is None and listed["can_triage"] is True
+    assert client.get(f"/api/tickets/{ticket_id}", headers=alice).json()["can_triage"] is False
+
+    res = client.patch(f"/api/tickets/{ticket_id}", json={"status": "acknowledged", "priority": "urgent", "assigned_to": "Priya", "note": "on it"}, headers=admin)
+    assert res.status_code == 200, res.text
+    t = res.json()
+    assert (t["status"], t["priority"], t["assigned_to"]) == ("acknowledged", "urgent", "Priya")
+    changes = [(h.get("field", "status"), h["from"], h["to"], h["note"]) for h in t["status_history"]]
+    assert changes == [("status", "open", "acknowledged", "on it"), ("priority", "medium", "urgent", None), ("assigned_to", None, "Priya", None)]
+
+    # clearing the assignee, closing, a note on its own
+    t = client.patch(f"/api/tickets/{ticket_id}", json={"assigned_to": "", "status": "closed"}, headers=admin).json()
+    assert t["assigned_to"] is None and t["status"] == "closed"
+    t = client.patch(f"/api/tickets/{ticket_id}", json={"note": "customer confirmed"}, headers=admin).json()
+    assert t["status_history"][-1]["field"] == "note" and t["status_history"][-1]["note"] == "customer confirmed"
+    assert client.get("/api/tickets?status=closed", headers=admin).json()["tickets"][0]["ticket_id"] == ticket_id
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"priority": "critical"}, {"status": "resolved"}, {"assigned_to": "<script>"}, {"assigned_to": "x" * 65}, {"extra": 1}],
+)
+def test_invalid_triage_is_refused_and_changes_nothing(body):
+    alice = mint("acme5", "alice")
+    admin = mint("acme5", "root", "admin")
+    ticket_id = escalated_session(alice)["escalation_state"]["ticket_id"]
+    assert client.patch(f"/api/tickets/{ticket_id}", json=body, headers=admin).status_code == 422
+    t = client.get(f"/api/tickets/{ticket_id}", headers=admin).json()
+    assert (t["status"], t["priority"], t["assigned_to"], t["status_history"]) == ("open", "medium", None, [])
+
+
+def test_users_viewers_and_other_tenants_cannot_triage():
+    alice = mint("acme6", "alice")
+    viewer = mint("acme6", "alice", "viewer")
+    outsider = mint("other6", "root", "admin")
+    ticket_id = escalated_session(alice)["escalation_state"]["ticket_id"]
+    assert client.patch(f"/api/tickets/{ticket_id}", json={"status": "closed"}, headers=alice).status_code == 403
+    assert client.patch(f"/api/tickets/{ticket_id}", json={"status": "closed"}, headers=viewer).status_code == 403
+    assert client.patch(f"/api/tickets/{ticket_id}", json={"status": "closed"}, headers=outsider).status_code == 404
+
+
+def test_in_the_public_sandbox_the_site_key_triages_only_its_own_tickets(monkeypatch):
+    monkeypatch.setattr(settings, "embed_any_origin_tenants", "sandbox7")
+    site = mint("sandbox7", "site-a")
+    other_site = mint("sandbox7", "site-b")
+    viewer = mint("sandbox7", "site-a", "viewer")
+    ticket_id = escalated_session(site)["escalation_state"]["ticket_id"]
+    assert client.get(f"/api/tickets/{ticket_id}", headers=site).json()["can_triage"] is True
+    assert client.patch(f"/api/tickets/{ticket_id}", json={"status": "closed"}, headers=other_site).status_code == 404
+    assert client.patch(f"/api/tickets/{ticket_id}", json={"status": "closed"}, headers=viewer).status_code == 403
+    assert client.patch(f"/api/tickets/{ticket_id}", json={"status": "acknowledged", "priority": "high"}, headers=site).status_code == 200
+    # the original admin-only status API is unchanged
+    assert client.post(f"/api/tickets/{ticket_id}/status", json={"status": "closed"}, headers=site).status_code == 403
+
+
+def test_an_assignee_that_looks_like_a_secret_is_refused():
+    alice = mint("acme8", "alice")
+    admin = mint("acme8", "root", "admin")
+    ticket_id = escalated_session(alice)["escalation_state"]["ticket_id"]
+    secret = "ghp_" + "A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+    assert client.patch(f"/api/tickets/{ticket_id}", json={"assigned_to": secret}, headers=admin).status_code == 422
+
+
 # ---- dashboard --------------------------------------------------------------------------------
 
 

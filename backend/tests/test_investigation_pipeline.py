@@ -13,7 +13,8 @@ from starlette.testclient import TestClient
 
 from operon_backend.db import SessionLocal
 from operon_backend.db_models import KnowledgeChunk
-from operon_backend.llm import SYSTEM_PROMPT, LLMError
+from operon_backend.config import settings
+from operon_backend.llm import PROMPT_VERSION, SYSTEM_PROMPT, LLMError
 from operon_backend.loop_driver import MAX_IDENTICAL_REQUESTS
 from operon_backend.main import app
 from operon_backend.retrieval import RetrievedChunk
@@ -69,6 +70,8 @@ def test_immediate_grounded_diagnosis_with_knowledge_reference(monkeypatch, sear
     assert body["session"]["knowledge_references"] == ["kb_test_chunk"]
     assert body["session"]["llm_call_count"] == 1
     assert body["session"]["pending_action"]["knowledge_refs"] == ["kb_test_chunk"]
+    recorded = body["session"]["diagnoses"][-1]
+    assert recorded["model"] == settings.groq_model and recorded["prompt_version"] == PROMPT_VERSION
     payload = groq.user_payload()
     assert payload["allowed_evidence_ids"] == ["ev_002"]
     assert payload["allowed_knowledge_ids"] == ["kb_test_chunk"]
